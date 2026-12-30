@@ -3,8 +3,15 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "dependencies": {"@etherplay/debrief": "workspace:*",
-    "@etherplay/debrief-server": "workspace:*"},
-  "devDependencies": {"@cloudflare/workers-types": "^4.20250101.0", "typescript": "^5.9.0"},
-  "scripts": {"check": "tsc"}
+  "dependencies": {
+    "@etherplay/debrief": "workspace:*",
+    "@etherplay/debrief-server": "workspace:*"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20250101.0",
+    "typescript": "^5.9.0"
+  },
+  "scripts": {
+    "check": "tsc"
+  }
 }
