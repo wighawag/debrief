@@ -37,8 +37,7 @@
     "src"
   ],
   "scripts": {
-    "build": "rm -rf dist && tsc",
-    "prepack": "pnpm build"
+    "build": "rm -rf dist && tsc"
   },
   "devDependencies": {
     "typescript": "^5.9.0"

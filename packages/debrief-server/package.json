@@ -43,8 +43,7 @@
     "bin"
   ],
   "scripts": {
-    "build": "rm -rf dist && tsc",
-    "prepack": "pnpm build"
+    "build": "rm -rf dist && tsc"
   },
   "dependencies": {
     "@etherplay/debrief": "workspace:^"
