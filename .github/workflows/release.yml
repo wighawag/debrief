@@ -1,0 +1,50 @@
+name: release
+
+# Changesets release flow:
+#   1. Land commits that include a changeset (`.changeset/*.md`) on main.
+#   2. This workflow opens or updates a "Version Packages" PR that bumps the versions
+#      and writes the changelogs.
+#   3. Merging that PR makes this workflow run `changeset publish`.
+#
+# Auth is npm Trusted Publishing (OIDC): there is no NPM_TOKEN. The trusted publisher
+# of each package on npmjs.com must name this repo and this file, and allow
+# `npm publish`. It can only be set on a package that exists, so a new package first
+# needs an empty 0.0.0 published by hand.
+on:
+  push:
+    branches: [main]
+  # A merge made with GITHUB_TOKEN does not trigger `on: push`.
+  workflow_dispatch: {}
+
+# Never cancelled: it may be in the middle of publishing. `changeset publish` skips
+# what is on npm already, so a queued run is always safe.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+  id-token: write # npm trusted publishing and provenance
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      # pnpm's version comes from `packageManager` in package.json
+      - uses: pnpm/action-setup@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24 # >= 22 for trusted publishing
+          # no shared cache in a job that can publish
+          package-manager-cache: false
+          registry-url: https://registry.npmjs.org
+      - run: pnpm install --frozen-lockfile
+      - name: Create Release PR or Publish
+        uses: changesets/action@v1
+        with:
+          publish: pnpm release:ci
+          version: pnpm changeset version
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
