@@ -1,0 +1,19 @@
+{
+  "name": "debrief-monorepo",
+  "version": "0.0.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "build": "pnpm -r build",
+    "test": "pnpm build && node --test 'test/*.test.ts'",
+    "check": "pnpm build && tsc -p tsconfig.test.json && pnpm -r check"
+  },
+  "devDependencies": {
+    "@etherplay/debrief": "workspace:*",
+    "@etherplay/debrief-server": "workspace:*",
+    "@types/node": "^24.0.0",
+    "esbuild": "^0.28.2",
+    "typescript": "^5.9.0"
+  }
+}

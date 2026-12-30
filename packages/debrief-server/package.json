@@ -1,0 +1,55 @@
+{
+  "name": "@etherplay/debrief-server",
+  "version": "0.0.0",
+  "description": "The server of @etherplay/debrief, for any number of apps, on Cloudflare Workers, Node.js and others.",
+  "license": "AGPL-3.0-only",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wighawag/debrief.git",
+    "directory": "packages/debrief-server"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./counts": {
+      "types": "./dist/counts.d.ts",
+      "default": "./dist/counts.js"
+    },
+    "./errors": {
+      "types": "./dist/errors.d.ts",
+      "default": "./dist/errors.js"
+    },
+    "./feedback": {
+      "types": "./dist/feedback.d.ts",
+      "default": "./dist/feedback.js"
+    },
+    "./schema/*.sql": "./schema/*.sql",
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "debrief": "./bin/debrief.mjs"
+  },
+  "files": [
+    "dist",
+    "src",
+    "schema",
+    "bin"
+  ],
+  "scripts": {
+    "build": "rm -rf dist && tsc",
+    "prepack": "pnpm build"
+  },
+  "dependencies": {
+    "@etherplay/debrief": "workspace:^"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.0"
+  }
+}

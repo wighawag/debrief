@@ -1,0 +1,46 @@
+{
+  "name": "@etherplay/debrief",
+  "version": "0.0.0",
+  "description": "Anonymous counts, error reports and feedback from web games and apps. Import only what you use.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wighawag/debrief.git",
+    "directory": "packages/debrief"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    "./app": {
+      "types": "./dist/app.d.ts",
+      "default": "./dist/app.js"
+    },
+    "./counts": {
+      "types": "./dist/counts.d.ts",
+      "default": "./dist/counts.js"
+    },
+    "./errors": {
+      "types": "./dist/errors.d.ts",
+      "default": "./dist/errors.js"
+    },
+    "./feedback": {
+      "types": "./dist/feedback.d.ts",
+      "default": "./dist/feedback.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "scripts": {
+    "build": "rm -rf dist && tsc",
+    "prepack": "pnpm build"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.0"
+  }
+}

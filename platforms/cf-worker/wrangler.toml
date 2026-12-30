@@ -1,0 +1,18 @@
+name = "debrief"
+main = "worker.ts"
+compatibility_date = "2026-06-01"
+workers_dev = true
+preview_urls = false
+
+# Every day: what was kept long enough is deleted.
+[triggers]
+crons = ["17 4 * * *"]
+
+# No logs: a request's log would hold the visitor's address.
+[observability]
+enabled = false
+
+[[d1_databases]]
+binding = "DB"
+database_name = "debrief"
+database_id = "" # of `wrangler d1 create debrief`
