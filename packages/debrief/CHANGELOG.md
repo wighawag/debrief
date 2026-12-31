@@ -1,5 +1,11 @@
 # @etherplay/debrief
 
+## 0.2.0
+
+### Minor Changes
+
+- a734a15: `createErrors` takes `allowed`, asked before each report, for apps that let players refuse error reports. By default they always go through, as before.
+
 ## 0.1.0
 
 ### Minor Changes
