@@ -1,5 +1,16 @@
 # @etherplay/debrief-server
 
+## 0.3.0
+
+### Minor Changes
+
+- 9583c43: Replay: a player can send their game with their feedback (`@etherplay/debrief/replay`), the server keeps it with `feedbackWithReplay`, and the dashboard opens it in the game's own page (`replayPage`).
+
+### Patch Changes
+
+- Updated dependencies [9583c43]
+  - @etherplay/debrief@0.3.0
+
 ## 0.2.0
 
 ### Minor Changes
