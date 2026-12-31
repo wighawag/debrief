@@ -1,5 +1,11 @@
 # @etherplay/debrief-server
 
+## 0.2.0
+
+### Minor Changes
+
+- 7a5b1af: `debrief summary`, and `@etherplay/debrief-server/read` behind it: every app at once, with new players, how far they get, who comes back, errors and feedback. `@etherplay/debrief-server/dashboard` shows the same as a page, with `@etherplay/debrief-server/access` to let in only who Cloudflare Access has signed in.
+
 ## 0.1.1
 
 ### Patch Changes
