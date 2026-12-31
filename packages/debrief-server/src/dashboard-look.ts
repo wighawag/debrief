@@ -42,6 +42,16 @@ a:focus-visible, summary:focus-visible { outline: 3px solid var(--bar); outline-
 .facts .bad { color: var(--bad); }
 .tabs { display: grid; grid-template-columns: repeat(3, auto); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--card); margin-bottom: 16px; }
 .tabs a { padding: 0 4px; font-size: 14px; white-space: nowrap; }
+.tabs.four { grid-template-columns: repeat(4, auto); }
+@media (max-width: 379px) { .tabs.four { grid-template-columns: repeat(2, 1fr); } }
+.level summary { position: relative; padding-left: 20px; list-style: none; }
+.level summary::-webkit-details-marker { display: none; }
+.level summary::before { content: '▸'; position: absolute; left: 0; }
+.level[open] summary::before { content: '▾'; }
+.level progress { margin: 4px 0; }
+.played { list-style: none; margin: 0; padding: 0; }
+.played li { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-top: 1px solid var(--line); min-height: 52px; }
+.played .soft { white-space: nowrap; }
 .steps { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
 .steps .row { display: flex; justify-content: space-between; gap: 12px; }
 .steps .n { font-variant-numeric: tabular-nums; white-space: nowrap; }

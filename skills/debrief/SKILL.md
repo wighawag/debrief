@@ -32,6 +32,7 @@ If it fails, say so and give the reason. An unread database is not a quiet one.
 - `quiet` can be a broken page or a broken counter as well as nobody coming. Say that it has to be checked. null is no proof that all is well: it needs about 2 new players a day before.
 - `errors` or `feedback` that is null is not kept there, which is not the same as none.
 - `replay: true` on feedback: the player attached their game. Say so, with a link to the dashboard's feedback tab where the deployment has one: it is watched from there. You cannot watch it.
+- `games` is games that were sent without a word, by level, the most first: where players struggle, if they are many. `players` there is of those who began in the period, and the games are those sent in it. Only lost or unfinished ones may be sent, by who agreed or was told, so they are no share of all games. Few can be one person's.
 - `total` above the length of `list` means you have not seen all.
 - What was not counted cannot be told. Say so instead of guessing, and give no cause that the data does not show.
 

@@ -2,15 +2,15 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {allowAccess} from '../packages/debrief-server/src/access.ts';
 import {createDashboard} from '../packages/debrief-server/src/dashboard.ts';
-import type {PartName} from '../packages/debrief-server/src/read.ts';
+import type {PartName, Report} from '../packages/debrief-server/src/read.ts';
 import type {Database} from '../packages/debrief-server/src/index.ts';
 import {NOW} from './helpers.ts';
 import {kept, report} from './kept.ts';
 
 const at = (path: string, init?: RequestInit) => new Request(`https://dash.example${path}`, init);
-function open(k = kept(), allow: any = () => true, parts?: PartName[], replayPage?: (app: string) => string | undefined) {
+function open(k = kept(), allow: any = () => true, parts?: PartName[], replayPage?: (app: string) => string | undefined, reports: Report[] = [report]) {
 	const db = {prepare: (sql: string) => ({all: async () => ({results: k.all(sql)})})} as unknown as Database;
-	const board = createDashboard({getDB: () => db, allow, reports: [report], parts, replayPage, now: () => NOW});
+	const board = createDashboard({getDB: () => db, allow, reports, parts, replayPage, now: () => NOW});
 	return async (path: string, init?: RequestInit) => {
 		const answer = await board.fetch(at(path, init), undefined);
 		return {status: answer.status, text: await answer.text(), headers: answer.headers};
@@ -152,4 +152,31 @@ test('a game that came with feedback opens on its own page, and only from there'
 	const without = open(k);
 	assert.doesNotMatch((await without('/app/game?tab=feedback')).text, /Watch/);
 	assert.equal((await without('/app/game/replay/1')).status, 404);
+});
+test('games that came by themselves are told by level, the most first, and open', async () => {
+	const k = kept();
+	const page = 'https://game.example/secret-abc/replay/';
+	k.count(0, 'stage:1', 9);
+	k.count(0, 'stage:2', 4);
+	for (let i = 0; i < 23; i++) k.sent('2');
+	k.sent('2', 'left');
+	const id = k.sent('1', '<b>', 1, '{"seed":"é"}');
+	k.sent('1', 'lost', 8);
+	k.sent('2', 'lost', 0, 'of another', 'other');
+	const reports = [{...report, games: {title: 'Fights', names: {2: 'Rubble & <i>'}, opened: 'stage:{level}', done: 'stage:{level}', ends: {lost: 'Lost', left: 'Left before the end'}, steps: 'turns'}}];
+	const get = open(k, () => true, undefined, (app) => (app === 'game' ? page : undefined), reports);
+	const {text} = await get('/app/game?tab=games');
+	assert.match(text, /Fights \(25\)/);
+	assert.match(text, /2\. Rubble &amp; &lt;i&gt;[\s\S]*4 opened it, 4 finished it[\s\S]*Lost: 23, Left before the end: 1[\s\S]*These are 21 of 24[\s\S]*<b>1<\/b>[\s\S]*&lt;b&gt;, 12 turns/);
+	assert.doesNotMatch(text, /secret-abc|of another/);
+	const opened = await get(`/app/game/game/${id}`);
+	assert.equal(opened.status, 200);
+	assert.ok(opened.text.includes(`data-go href="${page}#${encodeURIComponent('{"seed":"é"}')}"`));
+	assert.match(opened.text, /tab=games/);
+	for (const path of [`/app/other/game/${id}`, `/app/game/game/${id.slice(1)}`, `/app/game/game/${'0'.repeat(32)}`, `/app/game/replay/${id}`]) assert.equal((await get(path)).status, 404, path);
+	assert.equal((await open(k, () => false, undefined, () => page, reports)(`/app/game/game/${id}`)).status, 403);
+	// without a report for them the table is not read, and may not be there
+	assert.doesNotMatch((await open(k)('/app/game')).text, /Games|Fights/);
+	assert.match((await open(k)('/app/game?tab=games')).text, /not kept here/);
+	assert.doesNotMatch((await open(k, () => true, undefined, undefined, reports)('/app/game?tab=games')).text, /class="watch"/);
 });

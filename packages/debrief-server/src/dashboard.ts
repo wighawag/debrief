@@ -11,7 +11,7 @@ export interface DashboardOptions<Env> {
 	/** who may look. Only `true` lets in: `allowAccess` for Cloudflare Access */
 	allow: (request: Request, env: Env) => boolean | Promise<boolean>;
 	reports?: Report[];
-	/** the tables that are there. Default: `PARTS`, all but `replays` */
+	/** the tables that are there. Default: `PARTS`, and `games` where a report tells of them */
 	parts?: PartName[];
 	/**
 	 * the page of an app that plays a replay, which it gets after the `#` of its address.
@@ -38,7 +38,7 @@ const textOf = (piece: Piece): string => {
 const html = (strings: TemplateStringsArray, ...pieces: Piece[]) => new Html(strings.reduce((all, one, i) => all + textOf(pieces[i - 1]) + one));
 
 const PERIODS = [7, 30];
-const TABS = ['players', 'errors', 'feedback'] as const;
+const TABS = ['players', 'games', 'errors', 'feedback'] as const;
 type Tab = (typeof TABS)[number];
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 const shareText = ({players, percent}: Share) => `${players}${percent === null ? '' : ` (${percent}%)`}`;
@@ -83,7 +83,7 @@ function chart(days: number[]): Html {
 	})}</svg>`;
 }
 const NOT_READ = html`<section><p class="empty">This is not kept here.</p></section>`;
-const shows: Record<Tab, (app: AppSummary, days: number, plays: boolean) => Html> = {
+const shows: Record<Tab, (app: AppSummary, days: number, plays: boolean, report?: Report) => Html> = {
 	players({players, steps, back, counted}, days) {
 		const losses = steps.map((step, i) => (i ? steps[i - 1].players - step.players : 0));
 		const most = Math.max(0, ...losses);
@@ -107,6 +107,18 @@ const shows: Record<Tab, (app: AppSummary, days: number, plays: boolean) => Html
 			counted.length > 0 && html`<section><h2>All that was counted</h2><dl class="facts">${counted.map((one) => html`<div><dt>${one.what}</dt><dd>${one.players}</dd></div>`)}</dl></section>`
 		}${!players && !steps.length && !counted.length && html`<section><p class="empty">Nobody was counted in this time.</p></section>`}`;
 	},
+	games({app, games}, days, plays, report) {
+		if (!games) return NOT_READ;
+		const {steps = 'steps'} = report?.games ?? {};
+		return html`<section><h2>Where they struggle</h2><p class="soft">The levels with the most of these first. Who opened and finished one is told of the players who began in these ${days} days.</p>${games.levels.map(
+			({level, name, players, ends, list}, i) => html`<details class="level"${i === 0 && html` open`}><summary><b>${name === level ? level : `${level}. ${name}`}</b>${
+				players &&
+				html`<div class="soft">${players.opened} opened it, ${players.done} finished it</div><progress max="${Math.max(players.opened, 1)}" value="${Math.min(players.done, players.opened)}" aria-label="Finished it"></progress>`
+			}<div class="soft">${ends.map(({label, total}, j) => `${j ? ', ' : ''}${label}: ${total}`)}</div></summary><ul class="played">${list.map(
+				(one) => html`<li><span>${one.label}, ${one.steps} ${one.steps === 1 ? steps.replace(/s$/, '') : steps}<span class="soft"> ${one.day}</span></span>${plays && html`<a class="watch" href="/app/${app}/game/${one.id}">Watch</a>`}</li>`,
+			)}</ul>${more(ends.reduce((all, {total}) => all + total, 0), list.length)}</details>`,
+		)}${!games.levels.length && html`<p class="empty">None was sent in this time.</p>`}</section>`;
+	},
 	errors({errors}) {
 		if (!errors) return NOT_READ;
 		const {total, list} = errors;
@@ -126,19 +138,19 @@ const shows: Record<Tab, (app: AppSummary, days: number, plays: boolean) => Html
 };
 const more = (total: number, listed: number) => total > listed && html`<p class="soft">These are ${listed} of ${total}.</p>`;
 
-function one(app: AppSummary, tab: Tab, days: number, plays: boolean): Html {
-	const names = {players: 'Players', errors: app.errors && `Errors (${app.errors.total})`, feedback: app.feedback && `Feedback (${app.feedback.total})`};
+function one(app: AppSummary, tab: Tab, days: number, plays: boolean, report?: Report): Html {
+	const names = {players: 'Players', games: report?.games && app.games && `${report.games.title ?? 'Games'} (${app.games.total})`, errors: app.errors && `Errors (${app.errors.total})`, feedback: app.feedback && `Feedback (${app.feedback.total})`};
 	return html`<a class="back" href="/?days=${days}">← All apps</a><header><h1>${app.title}</h1>${period(days, (other) => to(app.app, tab, other))}</header>
-<nav class="tabs" aria-label="What to see">${TABS.filter((other) => names[other]).map((other) => html`<a href="${to(app.app, other, days)}"${other === tab && html` aria-current="page"`}>${names[other]}</a>`)}</nav>
-${shows[tab](app, days, plays)}`;
+<nav class="tabs${TABS.every((other) => names[other]) && ' four'}" aria-label="What to see">${TABS.filter((other) => names[other]).map((other) => html`<a href="${to(app.app, other, days)}"${other === tab && html` aria-current="page"`}>${names[other]}</a>`)}</nav>
+${shows[tab](app, days, plays, report)}`;
 }
 /** Goes on to the game by itself. What is after a `#` is sent to no server. */
-const opens = (app: string, href: string) =>
-	html`<a class="back" href="/app/${app}?tab=feedback">← Feedback</a><section><p>The game opens. <a class="watch" data-go href="${href}">Open it</a></p></section>`;
+const opens = (app: string, tab: Tab, href: string) =>
+	html`<a class="back" href="/app/${app}?tab=${tab}">← Back</a><section><p>The game opens. <a class="watch" data-go href="${href}">Open it</a></p></section>`;
 const page = (title: string, body: Html) =>
 	html`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>${title}</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/style.css"><script src="/script.js" defer></script></head><body><main>${body}</main></body></html>`.text;
 
-export function createDashboard<Env = unknown>({getDB, allow, reports, parts = PARTS, replayPage, now = Date.now}: DashboardOptions<Env>) {
+export function createDashboard<Env = unknown>({getDB, allow, reports, parts = reports?.some((one) => one.games) ? [...PARTS, 'games'] : PARTS, replayPage, now = Date.now}: DashboardOptions<Env>) {
 	return {
 		async fetch(request: Request, env: Env): Promise<Response> {
 			const say = (status: number, text: string, type = 'text/plain') =>
@@ -158,21 +170,22 @@ export function createDashboard<Env = unknown>({getDB, allow, reports, parts = P
 				const {pathname, searchParams} = new URL(request.url);
 				if (pathname === '/style.css') return say(200, STYLE, 'text/css');
 				if (pathname === '/script.js') return say(200, SCRIPT, 'text/javascript');
-				const [, name, id] = /^\/app\/([a-z0-9-]{1,60})(?:\/replay\/(\d{1,15}))?$/.exec(pathname) ?? [];
+				const [, name, id, played] = /^\/app\/([a-z0-9-]{1,60})(?:\/replay\/(\d{1,15})|\/game\/([0-9a-f]{32}))?$/.exec(pathname) ?? [];
 				if (pathname !== '/' && !name) return say(404, 'Nothing here.');
 				const days = PERIODS.find((one) => String(one) === searchParams.get('days')) ?? PERIODS[0];
 				const tab = TABS.find((one) => one === searchParams.get('tab')) ?? TABS[0];
 				const db = getDB(env);
 				const query = (list: string[]) => Promise.all(list.map(async (sql) => (await db.prepare(sql).all()).results));
 				const game = name && replayPage?.(name, env);
-				if (id) {
-					const [[found]] = game ? await query([`SELECT replay FROM debrief_replays WHERE feedback = ${id} AND app = '${name}'`]) : [[]];
-					return found ? say(200, page('Replay, debrief', opens(name, `${game}#${encodeURIComponent(found.replay)}`)), 'text/html') : say(404, 'No such game.');
+				if (id || played) {
+					const where = id ? `debrief_replays WHERE feedback = ${id}` : `debrief_games WHERE id = '${played}'`;
+					const [[found]] = game ? await query([`SELECT replay FROM ${where} AND app = '${name}'`]) : [[]];
+					return found ? say(200, page('Replay, debrief', opens(name, id ? 'feedback' : 'games', `${game}#${encodeURIComponent(found.replay)}`)), 'text/html') : say(404, 'No such game.');
 				}
 				const all = await read({query, reports, parts: replayPage ? [...new Set([...parts, 'replays' as const])] : parts, app: name, days, now: now()});
 				if (!name) return say(200, page('debrief', overview(all)), 'text/html');
 				const [app] = all.apps;
-				return app ? say(200, page(`${app.title}, debrief`, one(app, tab, days, !!game)), 'text/html') : say(404, 'Nothing is known of it.');
+				return app ? say(200, page(`${app.title}, debrief`, one(app, tab, days, !!game, reports?.find((other) => other.app === name))), 'text/html') : say(404, 'Nothing is known of it.');
 			} catch {
 				// what went wrong could hold what somebody wrote
 				return say(500, 'It could not be read.');

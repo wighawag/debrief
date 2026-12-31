@@ -1,9 +1,9 @@
 /**
  * A game as what was done in it: the seed, the settings, and each action with the step it
  * happened at. Playing it is running the game again, so the game must take nothing from the
- * clock or from `Math.random`. Sent by the player, with their feedback.
+ * clock or from `Math.random`. Sent by the player with their feedback, or by itself (`games.ts`).
  */
-import {REPLAY_DEFAULTS, type App} from './app.ts';
+import {GAMES_DEFAULTS, REPLAY_DEFAULTS, type App} from './app.ts';
 
 export interface Replay<Settings = unknown, Action = unknown> {
 	/** a recording of the screen would be another kind */
@@ -21,17 +21,18 @@ export interface Replay<Settings = unknown, Action = unknown> {
 }
 
 /** Records one. `Settings` and `Action` have to be plain data. */
-export function createReplay<Settings, Action>({app, ...about}: {app: Pick<App, 'name' | 'replay'>} & Pick<Replay<Settings>, 'rules' | 'seed' | 'settings'>) {
+export function createReplay<Settings, Action>({app, ...about}: {app: Pick<App, 'name' | 'replay' | 'games'>} & Pick<Replay<Settings>, 'rules' | 'seed' | 'settings'>) {
 	const actions: Replay<Settings, Action>['actions'] = [];
 	const checks: Replay['checks'] = [];
 	return {
 		add: (step: number, action: Action) => void actions.push([step, action]),
 		check: (step: number, said: string) => void checks.push([step, said]),
-		/** For `feedback.send`. Empty where the app declares no `replay`, or if it is too long. */
-		text(steps: number): string {
+		/** For `feedback.send`, or for `games.send`. Empty where the app does not declare that, or if it is too long. */
+		text(steps: number, goes: 'replay' | 'games' = 'replay'): string {
 			const replay: Replay<Settings, Action> = {kind: 'actions', ...about, steps, actions, checks};
 			const text = JSON.stringify(replay);
-			return app.replay && text.length <= (app.replay.most ?? REPLAY_DEFAULTS.most) ? text : '';
+			const most = app[goes] && (app[goes].most ?? {replay: REPLAY_DEFAULTS, games: GAMES_DEFAULTS}[goes].most);
+			return most && text.length <= most ? text : '';
 		},
 	};
 }

@@ -23,7 +23,7 @@ export const quiet = defineApp({name: 'quiet', origins: ['https://quiet.example'
 
 export function setup(options: {apps?: App[]; parts?: Part[]; defaultApp?: string} = {}) {
 	const file = new DatabaseSync(':memory:');
-	for (const one of ['counts', 'errors', 'feedback', 'replays']) file.exec(readFileSync(new URL(`../packages/debrief-server/schema/${one}.sql`, import.meta.url), 'utf8'));
+	for (const one of ['counts', 'errors', 'feedback', 'replays', 'games']) file.exec(readFileSync(new URL(`../packages/debrief-server/schema/${one}.sql`, import.meta.url), 'utf8'));
 	const statement = (sql: string, values: any[] = []): Statement => ({
 		bind: (...more) => statement(sql, more),
 		all: async () => ({results: file.prepare(sql).all(...values) as any[]}),

@@ -10,8 +10,9 @@ Anonymous counts, error reports and feedback for web games and apps, on one smal
 | Errors | `@etherplay/debrief/errors` | `@etherplay/debrief-server/errors` | message, stack, build, times seen; deleted 90 days after the last time |
 | Feedback | `@etherplay/debrief/feedback` | `@etherplay/debrief-server/feedback` | what a player wrote and chose to send; deleted after 183 days |
 | Replay | `@etherplay/debrief/replay` | `@etherplay/debrief-server/replay` | the game that a player chose to attach to it; deleted with it |
+| Games | `@etherplay/debrief/games` | `@etherplay/debrief-server/games` | games sent by themselves, each with its level, how it ended and the day; deleted after 90 days |
 
-**There is no id.** The browser remembers what it has told, and tells each thing once: "one more". The server reads no address, browser name or cookie, and logs nothing. An app can put the browser's name in an error's `about`: that is its choice, and its note to players should say so.
+**There is no id.** For the counts, the browser remembers what it has told, and tells each thing once: "one more". The server reads no address, browser name or cookie, and logs nothing. An app can put the browser's name in an error's `about`: that is its choice, and its note to players should say so.
 
 ## One description of the app
 
@@ -87,6 +88,31 @@ player.differs; // the step from which it is not the same game, if it is not
 
 A game that only goes on when something is done leaves `step` out.
 
+### Games without feedback
+
+To see where players struggle, a game can be sent though nobody wrote anything. **It is what one player did, and not a sum**, so "we only keep totals" is no longer true of an app that uses this. The ICO asks for consent for recordings of individual visitors, and the CNIL knows no exemption for session replay (`docs/design/next-parts.md`): `ask` is the careful mode.
+
+```ts
+import {createGames} from '@etherplay/debrief/games';
+
+// app: {..., games: {levels: {from: 1, to: 40}, ends: ['lost', 'left']}}
+const games = createGames({...to, mode: 'ask', storage: localStorage});
+
+if (games.asks()) showTheQuestion(); // then games.asked(), and it is not asked again
+games.answer(true); // or false: from the question, and later from where it is told
+await games.send({level: 7, ended: 'lost', steps: 16, replay: replay.text(16, 'games')});
+```
+
+| `mode` | What leaves the page |
+|---|---|
+| `off` | nothing |
+| `ask` | nothing before a yes. No answer is a no |
+| `tell` | nothing before `games.told()`, which the page calls once it has said that games are sent and how to refuse. Then every one until a no |
+
+A no holds when the mode changes, and having been told is not a yes. At most 200 a day are kept, and 20 of each level (`aDay`, `aDayEach`).
+
+No row says whose a game is or which others are theirs, and the rows are not in the order they came in. **With few players that is not enough to be anonymous**: the games of one day can be guessed to be of one person. One that is attached to feedback too can be matched with it. Send no game that can be matched with a public one, by its seed or its moves.
+
 ## The server
 
 `createServer({apps, parts, getDB})` gives `fetch(request, env)` and `clean(env)`, which is to be run every day. The database is anything shaped as [remote-sql](https://www.npmjs.com/package/remote-sql)'s `RemoteSQL` or Cloudflare's D1. Apply the `schema/*.sql` of the parts you use.
@@ -95,6 +121,8 @@ A game that only goes on when something is done leaves `step` out.
 - `platforms/nodejs`: Node.js and SQLite. A proxy before it may log addresses.
 
 `feedbackWithReplay` takes the place of `feedback` in `parts`, with the table of `schema/replays.sql`. After 100 games a day (`replay.aDay`) what players write is kept without its game.
+
+`games` takes games that are sent by themselves, with the table of `schema/games.sql`.
 
 `defaultApp` lets a server take requests without an app in their address, as `/counted`.
 
@@ -135,6 +163,8 @@ Below 20 players there is no percentage. `unknownIn(report, app)` finds what a r
 `createDashboard({reports, getDB, allow})` of `@etherplay/debrief-server/dashboard` shows the same as a page. It is a program of its own, only reads, and shows nothing unless `allow` gives `true`. `allowAccess({team, audience, emails})` of `@etherplay/debrief-server/access` lets in who [Cloudflare Access](https://developers.cloudflare.com/cloudflare-one/access-controls/policies/) has signed in. An example is `platforms/cf-worker/dashboard.ts`.
 
 With `replayPage: (app, env) => 'https://my-game.example/replay/'` feedback that came with a game has a button that opens it in that page, after the `#` of the address, which is sent to no server. It needs the table of `schema/replays.sql`. `summary` says which feedback has one with `--parts counts,errors,feedback,replays`.
+
+Games that were sent by themselves are a tab of the dashboard, by level, for an app whose report has `games: {title, names, opened: 'start:{level}', done: 'done:{level}', ends: {lost: 'Lost'}, steps: 'turns'}`, all of it optional. The table has to be there. `summary` has them with `games` in `--parts`.
 
 ## Not here yet
 

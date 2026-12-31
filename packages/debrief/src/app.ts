@@ -12,6 +12,8 @@ export interface App {
 	feedback?: FeedbackConfig;
 	/** of a game that a player sends with their feedback */
 	replay?: ReplayConfig;
+	/** of games that are sent by themselves, by who agreed or was told */
+	games?: GamesConfig;
 }
 export interface CountsConfig {
 	/** all that may be counted: `start`, or `stage:{stage}` with the values of `stage` listed in `values` */
@@ -39,8 +41,22 @@ export interface ReplayConfig {
 	/** after so many the feedback is kept without its game. Default 100 */
 	aDay?: number;
 }
+export interface GamesConfig {
+	/** what a game is of: a level, a stage, a chapter */
+	levels: string[] | {from: number; to: number};
+	/** how one can end: `lost`, `left` */
+	ends: string[];
+	/** the most of one, in characters. Default 15,000, and no more than that: a long one may not go out while its page is left */
+	most?: number;
+	/** the most a day, of all levels and of each. Default 200 and 20 */
+	aDay?: number;
+	aDayEach?: number;
+	/** Default 90 */
+	keptDays?: number;
+}
 
 export const REPLAY_DEFAULTS = {most: 200_000, aDay: 100};
+export const GAMES_DEFAULTS = {most: 15_000, aDay: 200, aDayEach: 20, keptDays: 90};
 export const FEEDBACK_DEFAULTS = {said: 2000, about: 6000, aDay: 300, keptDays: 183};
 export const ERRORS_DEFAULTS = {aDay: 500, keptDays: 90};
 /** the most of each, in characters */
@@ -58,6 +74,7 @@ const isOneOf = (value: string, allowed: string[] | {from: number; to: number} |
 	if (Array.isArray(allowed)) return allowed.includes(value);
 	return /^(0|[1-9]\d{0,8})$/.test(value) && +value >= allowed.from && +value <= allowed.to;
 };
+export const isLevel = (level: string, {levels}: Pick<GamesConfig, 'levels'>): boolean => level.length <= 100 && isOneOf(level, levels);
 export function isCounted(what: unknown, {events, values = {}}: CountsConfig): what is string {
 	if (typeof what !== 'string' || what.length > 200) return false;
 	const parts = what.split(':');

@@ -34,6 +34,10 @@
       "types": "./dist/replay.d.ts",
       "default": "./dist/replay.js"
     },
+    "./games": {
+      "types": "./dist/games.d.ts",
+      "default": "./dist/games.js"
+    },
     "./read": {
       "types": "./dist/read.d.ts",
       "default": "./dist/read.js"

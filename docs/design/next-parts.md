@@ -1,6 +1,6 @@
 # Dashboard, summaries, replay and players
 
-Design of 31 December 2026, approved by the author that day. Steps 1 to 3 are built, the README says how to use them. Step 4 is not. The mock of the dashboard is `dashboard-mock-1.html`, beside this file.
+Design of 31 December 2026, approved by the author that day. Steps 1 to 3 are built, and games without feedback after them, the README says how to use them. Step 4 is not. The mock of the dashboard is `dashboard-mock-1.html`, beside this file.
 
 ## In short
 
@@ -94,7 +94,13 @@ replay.add(step, action);
 
 **Another kind, wanted as an option** (the author, 31 December 2026): the screen itself, recorded by [rrweb](https://github.com/rrweb-io/rrweb) (MIT), for menus and forms and for games that cannot be played again. A replay says its `kind`, so this can be a part beside this one, with a page of its own to play it. To be settled first: 200,000 characters are little for it, so it needs a store for files such as R2; a canvas is recorded only as pictures, which is much more data; what is typed has to be masked; and it shows more of a person than their moves do, so it needs its own yes.
 
-**Not now:** recording everybody. The ICO asks for consent for "logs or recordings of individual visitors". The CNIL's recommendation of 5 November 2026 asks for consent for session replay tools. For finding bugs and improving the interface it sees no reason to tie a recording to a user, and it advises keeping one a few months.
+**Games without feedback** (the author, 31 December 2026: "I might want more replays, especially in campaign mode to see where player struggles", and "I would like an option without consent too"). A part of its own, `games`, with a table that ties a game to nothing. One setting, `off`, `ask` or `tell`. The author's choice: ask once in general, and `tell` for a version that goes to friends. There is no fourth mode that says nothing: the pages promise to say what is sent.
+
+- **`tell` is a risk that was taken knowingly**, see the law below. It sends nothing before the page has said so, and the no is where it is said.
+- **What could still tie two games:** the day, when few play; what the player's character has, where the game needs it; and Cloudflare's own copies of the database, which go back up to 30 days and could show when a row came. The ids are random and the rows are kept in their order, so the table does not say it.
+- **Which ones:** those lost and those left. A page that a phone kills in the background sends nothing.
+
+**Not now:** recording everybody's screen. The ICO asks for consent for "logs or recordings of individual visitors". The CNIL's recommendation of 5 November 2026 asks for consent for session replay tools. For finding bugs and improving the interface it sees no reason to tie a recording to a user, and it advises keeping one a few months.
 
 ## 4. Players
 
@@ -123,10 +129,12 @@ A server that must never identify anybody leaves the part out, and then has no c
 
 Not by a lawyer. Read on 31 December 2026:
 
-- [ICO, exceptions to consent](https://ico.org.uk/for-organisations/direct-marketing-and-privacy-and-electronic-communications/guidance-on-the-use-of-storage-and-access-technologies/what-are-the-exceptions/): statistics to improve a service need no consent, if people are told and can refuse. Tracking or profiling individual visitors does.
-- [CNIL, session replay](https://www.cnil.fr/fr/rejeu-de-session-recommandation): the announcement, and the table of purposes in the recommendation.
+- [ICO, exceptions to consent](https://ico.org.uk/for-organisations/direct-marketing-and-privacy-and-electronic-communications/guidance-on-the-use-of-storage-and-access-technologies/what-are-the-exceptions/): statistics to improve a service need no consent, if people are told and can refuse. The result has to be aggregate, and what is about individuals goes once it is summed up. "You must obtain consent for: logs or recordings of individual visitors to your website and the actions they took (if not obtained for the purposes of security)".
+- [CNIL, session replay](https://www.cnil.fr/fr/rejeu-de-session-recommandation): the announcement, and the recommendation up to its part 5. Its tools record how a site is used and work with trackers. It holds that they always give data that identifies people, directly or not, and that no exemption from consent applies, for improving a service either. It advises to ask at the first level, in words of its own, and to use less data where that does the same.
 
-**Not checked:** other countries, the rules on children (the ICO has a code for services that children are likely to use), and whether a replay of a player's moves that they choose to send counts as "session replay". Asking before every one is the careful answer to the last. The children's code is to be read before step 4.
+**What they do not settle:** neither speaks of the moves of a game without an id, sent on their own. We read them as pointing to a yes first (`ask`). `tell` rests on the hope that such a game is not a "recording of an individual visitor", which nobody has confirmed.
+
+**Not checked:** other countries, the rules on children (the ICO has a code for services that children are likely to use), and whether a replay of a player's moves counts as "session replay". Asking is the careful answer to the last. The children's code is to be read before step 4.
 
 ## How it is tested
 

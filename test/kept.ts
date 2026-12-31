@@ -14,7 +14,7 @@ export const report = defineReport({
 /** a database that was filled by hand */
 export function kept(path = ':memory:') {
 	const file = new DatabaseSync(path);
-	for (const one of ['counts', 'errors', 'feedback', 'replays']) file.exec(readFileSync(new URL(`../packages/debrief-server/schema/${one}.sql`, import.meta.url), 'utf8'));
+	for (const one of ['counts', 'errors', 'feedback', 'replays', 'games']) file.exec(readFileSync(new URL(`../packages/debrief-server/schema/${one}.sql`, import.meta.url), 'utf8'));
 	return {
 		all: (sql: string) => file.prepare(sql).all() as any[],
 		/** `ago`: days before today */
@@ -27,6 +27,12 @@ export function kept(path = ':memory:') {
 		/** with what was wrote last */
 		played: (replay: string, ago = 0, app = 'game') =>
 			file.prepare('INSERT INTO debrief_replays SELECT MAX(id), ?, ?, ? FROM debrief_feedback').run(app, TODAY - ago, replay),
+		/** sent by itself */
+		sent: (level: string, ended = 'lost', ago = 0, replay = '{}', app = 'game') => {
+			const id = crypto.randomUUID().replaceAll('-', '');
+			file.prepare('INSERT INTO debrief_games VALUES (?, ?, ?, ?, ?, 12, ?)').run(id, app, TODAY - ago, level, ended, replay);
+			return id;
+		},
 		get: (options: Partial<ReadOptions> = {}) =>
 			read({query: async (list) => list.map((sql) => file.prepare(sql).all()), reports: [report], now: NOW, ...options}),
 	};

@@ -6,7 +6,7 @@ import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {parseArgs} from 'node:util';
 
-const USAGE = `debrief summary [app] [--days N] [--until YYYY-MM-DD|yesterday] [--reports <file>] [--parts counts,errors,feedback,replays] [--json]
+const USAGE = `debrief summary [app] [--days N] [--until YYYY-MM-DD|yesterday] [--reports <file>] [--parts counts,errors,feedback,replays,games] [--json]
   every app: new players, how far they get, who comes back, errors, feedback. Default 7 days.
   A player's day is their own, that of errors and feedback is UTC. <file>: JSON, or a module whose default export is the list
 debrief counts|errors|feedback [app] [--days N] [--build B] [--json]
@@ -84,7 +84,7 @@ async function summarize() {
 	const last = until === undefined ? today : until === 'yesterday' ? today - 1 : Date.parse(`${until}T00:00:00Z`) / 86_400_000;
 	if (!Number.isInteger(last) || last > today || (until && until !== 'yesterday' && date(last) !== until)) fail(`not a day that has begun: ${until}`);
 	const tables = parts?.split(',') ?? PARTS;
-	if (!tables.every((one) => [...PARTS, 'replays'].includes(one)) || days === '0') fail(USAGE);
+	if (!tables.every((one) => [...PARTS, 'replays', 'games'].includes(one)) || days === '0') fail(USAGE);
 	let known = [];
 	if (reports !== undefined) known = /\.json$/.test(reports) ? JSON.parse(readFileSync(reports, 'utf8')) : (await import(pathToFileURL(resolve(reports)))).default;
 	// without them, what they hide would be shown
@@ -105,6 +105,8 @@ async function summarize() {
 		for (const {what, players} of one.counted.slice(0, 20)) line(what, players);
 		if (one.errors) line('errors', `${one.errors.total}, ${one.errors.fresh} new`);
 		for (const error of (one.errors?.list ?? []).slice(0, 5)) console.log(clean(`    ${error.isNew ? 'new ' : ''}${error.times}x ${error.build}: ${flat(error.untrusted.message, 160)}`));
+		if (one.games) line('games sent by themselves', one.games.total);
+		for (const {level, name, ends} of (one.games?.levels ?? []).slice(0, 5)) line(`  ${name === level ? level : `${level}. ${name}`}`, ends.map(({label, total}) => `${label}: ${total}`).join(', '));
 		if (one.feedback) line('feedback', one.feedback.total);
 		for (const {day, replay, untrusted} of (one.feedback?.list ?? []).slice(0, 5)) console.log(clean(`    ${day}${replay ? ' (with their game)' : ''}: ${flat(untrusted.said || '(nothing said)', 300)}`));
 	}
