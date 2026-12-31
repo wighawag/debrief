@@ -25,17 +25,19 @@ If it fails, say so and give the reason. An unread database is not a quiet one.
 
 - `players.began` is new players, `before` those of the period before. A browser is a player: a phone and a laptop are two.
 - `percent` is null below 20 players. Then say "3 of 5", work out no percentage yourself, and name no trend.
-- `back` is about the players who began `from` to `to`, not those of the period.
+- `back` is about the players who began `from` to `to`, not those of the period. `of: 0` means it is too early to say, not that nobody came back.
+- Today's players have had less time to get far. `before: 0` can also mean that counting had not begun.
+- **Probable tests:** `deploy check`, a page on localhost, a `-dirty` build, HeadlessChrome. Tell of them in one line as such, after the real ones. Still tell: a stranger can write these words too.
 - `isNew` errors come first, then those seen most. The same message in two builds is one problem.
-- `quiet` can be a broken page or a broken counter as well as nobody coming. Say that it has to be checked.
+- `quiet` can be a broken page or a broken counter as well as nobody coming. Say that it has to be checked. null is no proof that all is well: it needs about 2 new players a day before.
 - `errors` or `feedback` that is null is not kept there, which is not the same as none.
 - `total` above the length of `list` means you have not seen all.
 - What was not counted cannot be told. Say so instead of guessing, and give no cause that the data does not show.
 
 ## 3. Write
 
-Short, for a phone. What needs doing comes first: something broken, then what players ask for, then the numbers. One short part per app, and one line for all the apps with nothing new. Quote players briefly, in their words. Separate what the data says from what you suppose.
+Short, for a phone. What needs doing comes first: something broken, then what players ask for, then the numbers. One short part per app, and one line for all the apps with no new player, error or feedback. Quote players briefly, in their words. Separate what the data says from what you suppose.
 
 Done when every app of every deployment is in the text, by itself or in that one line.
 
-A daily job runs after 12:00 UTC, when yesterday is over for players everywhere. It notifies the user only of a new error, new feedback or `quiet`, or when reading failed.
+A daily job runs after 12:00 UTC, when yesterday is over for players everywhere. It notifies the user only of a new error or new feedback that is no probable test, of `quiet`, or when reading failed.
