@@ -26,12 +26,14 @@ export function unknownIn(report: Report, app: App): string[] {
 	return named.filter((what) => !app.counts || !isCounted(what, app.counts));
 }
 
-export type PartName = 'counts' | 'errors' | 'feedback';
+export type PartName = 'counts' | 'errors' | 'feedback' | 'replays';
+/** those that are read when nothing else is asked for */
+export const PARTS: PartName[] = ['counts', 'errors', 'feedback'];
 export interface ReadOptions {
 	/** runs all of these, and gives the rows of each. They hold no text from outside. */
 	query: (sql: string[]) => Promise<any[][]>;
 	reports?: Report[];
-	/** the tables that are there. Default: all */
+	/** the tables that are there. Default: `PARTS`, all but `replays` */
 	parts?: PartName[];
 	/** only this app */
 	app?: string;
@@ -77,6 +79,8 @@ export interface FeedbackSummary {
 	id: number;
 	build: string;
 	day: string;
+	/** the player's game came with it. False too where `replays` is not read */
+	replay: boolean;
 	untrusted: {said: string; about: string};
 }
 export interface Summary {
@@ -94,7 +98,7 @@ const QUIET = {days: 2, usualDays: 14, usual: 2};
 export const dateOf = (day: number) => new Date(day * DAY_MS).toISOString().slice(0, 10);
 const shareOf = (players: number, of: number): Share => ({players, of, percent: of >= ENOUGH ? Math.round((100 * players) / of) : null});
 
-export async function read({query, reports = [], parts = ['counts', 'errors', 'feedback'], app, days = 7, until, now = Date.now()}: ReadOptions): Promise<Summary> {
+export async function read({query, reports = [], parts = PARTS, app, days = 7, until, now = Date.now()}: ReadOptions): Promise<Summary> {
 	const today = Math.floor(now / DAY_MS);
 	const end = until ?? today;
 	// they go into the SQL below
@@ -111,6 +115,7 @@ export async function read({query, reports = [], parts = ['counts', 'errors', 'f
 		// one that was seen since is still one of the period
 		errors: latest('debrief_errors', `last_day >= ${from} AND first_day <= ${end}`, `first_day >= ${from} DESC, last_day DESC, times DESC`, `, SUM(first_day >= ${from}) OVER (PARTITION BY app) AS fresh`),
 		feedback: latest('debrief_feedback', `day BETWEEN ${from} AND ${end}`, 'id DESC'),
+		replays: `SELECT app, feedback FROM debrief_replays WHERE day BETWEEN ${from} AND ${end}`,
 	};
 	const found = await query(parts.map((part) => sql[part]));
 	const rows = (part: PartName) => found[parts.indexOf(part)] ?? [];
@@ -135,6 +140,7 @@ export async function read({query, reports = [], parts = ['counts', 'errors', 'f
 			const counted = new Map<string, number>();
 			if (!steps.length) for (const {what, since, players} of counts) if (since >= from && since <= end) counted.set(what, (counted.get(what) ?? 0) + players);
 			const [errors, feedback] = [mine('errors'), mine('feedback')];
+			const replays = new Set(mine('replays').map((row) => row.feedback));
 			return {
 				app: name,
 				title: report.title ?? name,
@@ -169,7 +175,7 @@ export async function read({query, reports = [], parts = ['counts', 'errors', 'f
 				},
 				feedback: !parts.includes('feedback') ? null : {
 					total: feedback[0]?.total ?? 0,
-					list: feedback.map((row) => ({id: row.id, build: shown(row.build), day: dateOf(row.day), untrusted: {said: shown(row.said), about: shown(row.about)}})),
+					list: feedback.map((row) => ({id: row.id, build: shown(row.build), day: dateOf(row.day), replay: replays.has(row.id), untrusted: {said: shown(row.said), about: shown(row.about)}})),
 				},
 			};
 		}),

@@ -1,6 +1,6 @@
 # Dashboard, summaries, replay and players
 
-Design of 31 December 2026, approved by the author that day. Steps 1 and 2 are built, the README says how to use them. Steps 3 and 4 are not. The mock of the dashboard is `dashboard-mock-1.html`, beside this file.
+Design of 31 December 2026, approved by the author that day. Steps 1 to 3 are built, the README says how to use them. Step 4 is not. The mock of the dashboard is `dashboard-mock-1.html`, beside this file.
 
 ## In short
 
@@ -79,7 +79,7 @@ const game = {
 	act: (state, action) => state,
 	check: (state) => 'a short text', // the same if the game went the same way
 };
-const replay = createReplay({build, seed, settings});
+const replay = createReplay({app, rules, seed, settings});
 replay.add(step, action);
 ```
 
@@ -88,9 +88,13 @@ replay.add(step, action);
 - **`check`** is recorded now and then. Playing compares, and says from which step a replay is no longer the same game. Browsers may differ in the last digit of functions such as `Math.pow`, and this is how it would be seen.
 - **It plays in the build it came from**, or in one whose rules have the same version. An app has to keep those builds to play old replays.
 
+**How one opens** (31 December 2026). The dashboard links to a page of the game, with the replay after the `#` of the address: the browser sends that to no server, so the server that collects still has nothing to read from, and the game needs none. The address of that page can be a secret (`replayPage` gets the environment). A page that has other rules looks for the one that has them in a folder beside it, and says so when there is none. The author chose to keep the last build of every version of the rules.
+
 **Sent by the player.** The feedback form says "attach my game", and the replay goes in the same request, so no id is needed to tie the two. It is kept in a table of its own and deleted with the feedback. At most 200,000 characters.
 
-**Not now:** recording everybody, and filming the screen. The ICO asks for consent for "logs or recordings of individual visitors". The CNIL's recommendation of 5 November 2026 asks for consent for session replay tools. For finding bugs and improving the interface it sees no reason to tie a recording to a user, and it advises keeping one a few months.
+**Another kind, wanted as an option** (the author, 31 December 2026): the screen itself, recorded by [rrweb](https://github.com/rrweb-io/rrweb) (MIT), for menus and forms and for games that cannot be played again. A replay says its `kind`, so this can be a part beside this one, with a page of its own to play it. To be settled first: 200,000 characters are little for it, so it needs a store for files such as R2; a canvas is recorded only as pictures, which is much more data; what is typed has to be masked; and it shows more of a person than their moves do, so it needs its own yes.
+
+**Not now:** recording everybody. The ICO asks for consent for "logs or recordings of individual visitors". The CNIL's recommendation of 5 November 2026 asks for consent for session replay tools. For finding bugs and improving the interface it sees no reason to tie a recording to a user, and it advises keeping one a few months.
 
 ## 4. Players
 

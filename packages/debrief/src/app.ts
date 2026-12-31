@@ -10,6 +10,8 @@ export interface App {
 	counts?: CountsConfig;
 	errors?: ErrorsConfig;
 	feedback?: FeedbackConfig;
+	/** of a game that a player sends with their feedback */
+	replay?: ReplayConfig;
 }
 export interface CountsConfig {
 	/** all that may be counted: `start`, or `stage:{stage}` with the values of `stage` listed in `values` */
@@ -31,7 +33,14 @@ export interface FeedbackConfig {
 	/** Default 183 */
 	keptDays?: number;
 }
+export interface ReplayConfig {
+	/** the most of one, in characters. Default 200,000, and no more than that */
+	most?: number;
+	/** after so many the feedback is kept without its game. Default 100 */
+	aDay?: number;
+}
 
+export const REPLAY_DEFAULTS = {most: 200_000, aDay: 100};
 export const FEEDBACK_DEFAULTS = {said: 2000, about: 6000, aDay: 300, keptDays: 183};
 export const ERRORS_DEFAULTS = {aDay: 500, keptDays: 90};
 /** the most of each, in characters */

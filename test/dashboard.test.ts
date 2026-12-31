@@ -8,9 +8,9 @@ import {NOW} from './helpers.ts';
 import {kept, report} from './kept.ts';
 
 const at = (path: string, init?: RequestInit) => new Request(`https://dash.example${path}`, init);
-function open(k = kept(), allow: any = () => true, parts?: PartName[]) {
+function open(k = kept(), allow: any = () => true, parts?: PartName[], replayPage?: (app: string) => string | undefined) {
 	const db = {prepare: (sql: string) => ({all: async () => ({results: k.all(sql)})})} as unknown as Database;
-	const board = createDashboard({getDB: () => db, allow, reports: [report], parts, now: () => NOW});
+	const board = createDashboard({getDB: () => db, allow, reports: [report], parts, replayPage, now: () => NOW});
 	return async (path: string, init?: RequestInit) => {
 		const answer = await board.fetch(at(path, init), undefined);
 		return {status: answer.status, text: await answer.text(), headers: answer.headers};
@@ -127,4 +127,29 @@ test('Access: nobody else does', async () => {
 	const [, body] = (await token({email: 'me@example.com', exp: NOW})).split('.');
 	assert.equal(await enters(`${head}.${body}.${signature}`), false, 'the signature of another');
 	assert.throws(() => allowAccess({team: TEAM, audience: 'x', emails: []}));
+});
+test('a game that came with feedback opens on its own page, and only from there', async () => {
+	const k = kept();
+	const hostile = '{"seed":"\'><script>x</script> é &quot;"}';
+	k.wrote(0, 'I lost');
+	k.played(hostile);
+	k.wrote(0, 'No game');
+	const page = 'https://game.example/secret-abc/replay/';
+	const get = open(k, () => true, undefined, (app) => (app === 'game' ? page : undefined));
+	const list = (await get('/app/game?tab=feedback')).text;
+	assert.equal(list.match(/Watch their game/g)?.length, 1);
+	assert.doesNotMatch(list, /secret-abc/);
+	const {status, text, headers} = await get('/app/game/replay/1');
+	assert.equal(status, 200);
+	const href = /data-go href="([^"]+)"/.exec(text)![1];
+	assert.ok(href.startsWith(`${page}#`));
+	assert.equal(decodeURIComponent(href.slice(page.length + 1).replaceAll('&#39;', "'")), hostile);
+	assert.doesNotMatch(text, /<script>x/);
+	assert.equal(headers.get('referrer-policy'), 'no-referrer');
+	for (const path of ['/app/game/replay/2', '/app/game/replay/99', '/app/other/replay/1', '/app/game/replay/x', '/app/game/replay/', "/app/game/replay/1'"]) assert.equal((await get(path)).status, 404, path);
+	assert.equal((await open(k, () => false, undefined, () => page)('/app/game/replay/1')).status, 403);
+	// where no page plays them they are not read, and not told
+	const without = open(k);
+	assert.doesNotMatch((await without('/app/game?tab=feedback')).text, /Watch/);
+	assert.equal((await without('/app/game/replay/1')).status, 404);
 });

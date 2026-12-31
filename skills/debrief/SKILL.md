@@ -31,6 +31,7 @@ If it fails, say so and give the reason. An unread database is not a quiet one.
 - `isNew` errors come first, then those seen most. The same message in two builds is one problem.
 - `quiet` can be a broken page or a broken counter as well as nobody coming. Say that it has to be checked. null is no proof that all is well: it needs about 2 new players a day before.
 - `errors` or `feedback` that is null is not kept there, which is not the same as none.
+- `replay: true` on feedback: the player attached their game. Say so, with a link to the dashboard's feedback tab where the deployment has one: it is watched from there. You cannot watch it.
 - `total` above the length of `list` means you have not seen all.
 - What was not counted cannot be told. Say so instead of guessing, and give no cause that the data does not show.
 

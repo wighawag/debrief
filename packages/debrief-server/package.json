@@ -30,6 +30,10 @@
       "types": "./dist/feedback.d.ts",
       "default": "./dist/feedback.js"
     },
+    "./replay": {
+      "types": "./dist/replay.d.ts",
+      "default": "./dist/replay.js"
+    },
     "./read": {
       "types": "./dist/read.d.ts",
       "default": "./dist/read.js"

@@ -133,3 +133,12 @@ test('the command: for people and as JSON, without what would command a terminal
 	assert.match(run('counts', 'game').stdout, /3  start/);
 	for (const args of [['summary', 'nobody'], ['summary', '--until', 'x'], ['summary', '--until', '2026-02-30'], ['summary', '--reports='], ['summary', '--days', '0'], ['summary', '--parts', 'x'], ['counts', '--until', 'yesterday'], ['x']]) assert.equal(run(...args).status, 1, `${args}`);
 });
+test('feedback says whether a game came with it, where that is read', async () => {
+	const k = kept();
+	k.wrote(0, 'with');
+	k.played('{}');
+	k.wrote(0, 'without');
+	const list = async (parts?: any) => (await k.get({parts})).apps[0].feedback!.list.map(({replay}) => replay);
+	assert.deepEqual(await list(['feedback', 'replays']), [false, true]);
+	assert.deepEqual(await list(), [false, false]);
+});

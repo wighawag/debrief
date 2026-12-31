@@ -13,11 +13,14 @@ export function createFeedback(options: FeedbackOptions) {
 		available: !!options.api && !!app.feedback,
 		/** the most of each, in characters, for the form */
 		limits: {said: limits.said, about: limits.about},
-		/** Whether it was received. `about`: show it to the player first. */
-		async send(said: string, about = ''): Promise<boolean> {
+		/**
+		 * Whether it was received. `about`: show it to the player first. `replay`: their game,
+		 * if they chose to attach it (`createReplay`)
+		 */
+		async send(said: string, about = '', replay = ''): Promise<boolean> {
 			if (!options.api || !app.feedback) return false;
 			try {
-				const body = {build, said: said.trim().slice(0, limits.said), about: about.trim().slice(0, limits.about)};
+				const body = {build, said: said.trim().slice(0, limits.said), about: about.trim().slice(0, limits.about), ...(replay && {replay})};
 				return (await send(options, app.name, 'feedback', body)).ok;
 			} catch {
 				return false;

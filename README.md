@@ -9,6 +9,7 @@ Anonymous counts, error reports and feedback for web games and apps, on one smal
 | Counts | `@etherplay/debrief/counts` | `@etherplay/debrief-server/counts` | sums: how many players got to each thing, by the day they first played and by build |
 | Errors | `@etherplay/debrief/errors` | `@etherplay/debrief-server/errors` | message, stack, build, times seen; deleted 90 days after the last time |
 | Feedback | `@etherplay/debrief/feedback` | `@etherplay/debrief-server/feedback` | what a player wrote and chose to send; deleted after 183 days |
+| Replay | `@etherplay/debrief/replay` | `@etherplay/debrief-server/replay` | the game that a player chose to attach to it; deleted with it |
 
 **There is no id.** The browser remembers what it has told, and tells each thing once: "one more". The server reads no address, browser name or cookie, and logs nothing. An app can put the browser's name in an error's `about`: that is its choice, and its note to players should say so.
 
@@ -56,12 +57,44 @@ With an empty `api` nothing is sent. A browser that a program drives is not coun
 
 Tell players what is counted and let them refuse, before you count. Tell them of error reports too.
 
+### A game that can be played again
+
+A replay is what a player did and not a film of their screen: the seed, the settings, and each action with the step it happened at. Playing it is running the game again. So the game has to come from a seed, and a game that moves by itself has to advance in steps of one length and take nothing from the clock or from `Math.random`.
+
+```ts
+import {createReplay} from '@etherplay/debrief/replay';
+
+// app: {..., feedback: {}, replay: {}}
+const replay = createReplay({app, rules: '3', seed, settings: {level: 2}});
+replay.add(step, action); // plain data
+replay.check(step, 'a short text'); // now and then: the same if the game went the same way
+
+// only when the player asks for it, each time
+await feedback.send(said, about, attach ? replay.text(steps) : '');
+```
+
+`rules` is a version of your own, for a page to know whether it can play it. To watch one:
+
+```ts
+import {playReplay, replayFrom} from '@etherplay/debrief/replay';
+
+const found = replayFrom(decodeURIComponent(location.hash.slice(1))); // undefined if it is none
+// anybody can have written it: check `settings` and the actions before you use them
+const player = playReplay({start: (seed, settings) => state, act: (state, action) => state, step: (state) => state, check: (state) => 'text'}, found);
+player.next(); // or goTo(step), back too
+player.differs; // the step from which it is not the same game, if it is not
+```
+
+A game that only goes on when something is done leaves `step` out.
+
 ## The server
 
 `createServer({apps, parts, getDB})` gives `fetch(request, env)` and `clean(env)`, which is to be run every day. The database is anything shaped as [remote-sql](https://www.npmjs.com/package/remote-sql)'s `RemoteSQL` or Cloudflare's D1. Apply the `schema/*.sql` of the parts you use.
 
 - `platforms/cf-worker`: Cloudflare Workers and D1.
 - `platforms/nodejs`: Node.js and SQLite. A proxy before it may log addresses.
+
+`feedbackWithReplay` takes the place of `feedback` in `parts`, with the table of `schema/replays.sql`. After 100 games a day (`replay.aDay`) what players write is kept without its game.
 
 `defaultApp` lets a server take requests without an app in their address, as `/counted`.
 
@@ -101,9 +134,11 @@ Below 20 players there is no percentage. `unknownIn(report, app)` finds what a r
 
 `createDashboard({reports, getDB, allow})` of `@etherplay/debrief-server/dashboard` shows the same as a page. It is a program of its own, only reads, and shows nothing unless `allow` gives `true`. `allowAccess({team, audience, emails})` of `@etherplay/debrief-server/access` lets in who [Cloudflare Access](https://developers.cloudflare.com/cloudflare-one/access-controls/policies/) has signed in. An example is `platforms/cf-worker/dashboard.ts`.
 
+With `replayPage: (app, env) => 'https://my-game.example/replay/'` feedback that came with a game has a button that opens it in that page, after the `#` of the address, which is sent to no server. It needs the table of `schema/replays.sql`. `summary` says which feedback has one with `--parts counts,errors,feedback,replays`.
+
 ## Not here yet
 
-Identified users and replay (`docs/design/next-parts.md`). They will be parts of their own, so an app that promises no id can run a server that has no code for one.
+Identified users (`docs/design/next-parts.md`). They will be a part of their own, so an app that promises no id can run a server that has no code for one.
 
 ## Work on it
 

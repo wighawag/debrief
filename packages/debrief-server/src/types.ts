@@ -19,5 +19,5 @@ export interface Part {
 	/** the status to answer with */
 	take(request: {app: App; build: string; body: Record<string, unknown>; db: Database; today: number}): Promise<number>;
 	/** what is to be deleted by now */
-	clean?(app: App, db: Database, today: number): Statement;
+	clean?(app: App, db: Database, today: number): Statement | Statement[];
 }

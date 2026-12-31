@@ -53,6 +53,7 @@ summary { cursor: pointer; padding: 8px 0; min-height: 44px; overflow-wrap: anyw
 pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--bg); border-radius: 6px; padding: 10px; font-size: 13px; margin: 4px 0 10px; }
 .said { border-top: 1px solid var(--line); padding: 12px 0; }
 .said p { margin: 4px 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.watch { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 8px; background: var(--bar); color: var(--card); margin: 4px 0; }
 .empty { color: var(--soft); margin: 0; }
 .tag { margin-right: 8px; }
 .look .tag { margin: 0; }
@@ -67,6 +68,9 @@ rect { fill: var(--bar); }
 
 /** What was looked at is remembered in this browser. New is what is not. */
 export const SCRIPT = `
+const go = document.querySelector('[data-go]');
+// not in the way of who goes back
+if (go) location.replace(go.href);
 const KEY = 'debrief:seen';
 let seen = {};
 try { seen = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
