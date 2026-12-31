@@ -1,5 +1,16 @@
 # @etherplay/debrief-server
 
+## 0.4.0
+
+### Minor Changes
+
+- d858777: Games that are sent without feedback, to see at which level players struggle: `@etherplay/debrief/games` with the modes `off`, `ask` and `tell`, `@etherplay/debrief-server/games` with a table of its own, and a tab in the dashboard.
+
+### Patch Changes
+
+- Updated dependencies [d858777]
+  - @etherplay/debrief@0.4.0
+
 ## 0.3.0
 
 ### Minor Changes
