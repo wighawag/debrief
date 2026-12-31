@@ -12,6 +12,7 @@
     "typescript": "^5.9.0"
   },
   "scripts": {
-    "check": "tsc"
+    "check": "tsc",
+    "summary": "debrief summary --reports reports.ts --d1 debrief --config wrangler.toml"
   }
 }

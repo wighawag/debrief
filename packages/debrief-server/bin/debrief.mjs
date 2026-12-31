@@ -1,9 +1,15 @@
 #!/usr/bin/env node
 // Reads what a debrief server keeps. It only reads, and the server itself has no address to read from.
 import {spawnSync} from 'node:child_process';
+import {readFileSync} from 'node:fs';
+import {resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
 import {parseArgs} from 'node:util';
 
-const USAGE = `debrief counts|errors|feedback [app] [--days N] [--build B] [--json]
+const USAGE = `debrief summary [app] [--days N] [--until YYYY-MM-DD|yesterday] [--reports <file>] [--parts counts,errors] [--json]
+  every app: new players, how far they get, who comes back, errors, feedback. Default 7 days.
+  A player's day is their own, that of errors and feedback is UTC. <file>: JSON, or a module whose default export is the list
+debrief counts|errors|feedback [app] [--days N] [--build B] [--json]
   from Cloudflare D1:  --d1 <database> [--config wrangler.toml]   (wrangler signed in; WRANGLER=<path> for an installed one)
   from a file:         --file <sqlite file>`;
 const fail = (why) => {
@@ -15,7 +21,10 @@ try {
 	args = parseArgs({
 		allowPositionals: true,
 		options: {
-			days: {type: 'string', default: '30'},
+			days: {type: 'string'},
+			until: {type: 'string'},
+			reports: {type: 'string'},
+			parts: {type: 'string'},
 			build: {type: 'string'},
 			json: {type: 'boolean'},
 			d1: {type: 'string'},
@@ -27,10 +36,13 @@ try {
 	fail(`${error.message}\n${USAGE}`);
 }
 const {
-	values: {days, build, json, d1, config, file},
+	values: {build, json, d1, config, file, until, reports, parts, ...values},
 	positionals: [what, app],
 } = args;
-if (!['counts', 'errors', 'feedback'].includes(what) || !d1 === !file || !/^\d{1,5}$/.test(days)) fail(USAGE);
+const summary = what === 'summary';
+const days = values.days ?? (summary ? '7' : '30');
+const PARTS = ['counts', 'errors', 'feedback'];
+if (![...PARTS, 'summary'].includes(what) || (summary ? build : until || reports || parts) || !d1 === !file || !/^\d{1,5}$/.test(days)) fail(USAGE);
 // they go into the SQL below
 for (const text of [app, build]) if (text !== undefined && !/^[A-Za-z0-9._-]+$/.test(text)) fail(`not a name: ${text}`);
 
@@ -42,23 +54,58 @@ const sql = {
 	feedback: `SELECT * FROM debrief_feedback WHERE day >= ${from}${and} ORDER BY id DESC LIMIT 200`,
 }[what];
 
-async function read() {
+/** the rows of each */
+async function query(list) {
 	if (file) {
 		const {DatabaseSync} = await import('node:sqlite');
-		return new DatabaseSync(file, {readOnly: true}).prepare(sql).all();
+		const db = new DatabaseSync(file, {readOnly: true});
+		return list.map((one) => db.prepare(one).all());
 	}
 	const [cmd, ...pre] = process.env.WRANGLER ? [process.env.WRANGLER] : ['npx', '--yes', 'wrangler@4'];
-	const run = spawnSync(cmd, [...pre, 'd1', 'execute', d1, '--remote', '--json', '--command', sql, ...(config ? ['--config', config] : [])], {encoding: 'utf8'});
+	const run = spawnSync(cmd, [...pre, 'd1', 'execute', d1, '--remote', '--json', '--command', list.join('; '), ...(config ? ['--config', config] : [])], {encoding: 'utf8', maxBuffer: 1 << 28});
 	if (run.status !== 0) fail(`wrangler failed: is it signed in to Cloudflare?\n${run.stderr ?? ''}`);
-	return JSON.parse(run.stdout.slice(run.stdout.indexOf('[')))[0].results;
+	return JSON.parse(run.stdout.slice(run.stdout.indexOf('['))).map((one) => one.results);
 }
-const rows = await read();
-const date = (day) => new Date(day * 86_400_000).toISOString().slice(0, 10);
 // What people wrote goes to a terminal: without the characters that would command it.
 const clean = (text) => String(text).replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/g, '');
-if (json) console.log(JSON.stringify(rows, null, 2));
+const [rows] = summary ? [] : await query([sql]);
+const date = (day) => new Date(day * 86_400_000).toISOString().slice(0, 10);
+if (summary) await summarize();
+else if (json) console.log(JSON.stringify(rows, null, 2));
 else if (!rows.length) console.log('nothing');
 else if (what === 'counts') for (const r of rows) console.log(`${String(r.players).padStart(7)}  ${app ? '' : `${r.app}  `}${r.what}`);
 else if (what === 'errors')
 	for (const r of rows) console.log(clean(`\n${r.times}x  ${r.app} ${r.build}  ${date(r.first_day)} to ${date(r.last_day)}\n${r.message}\n${r.stack}\n${r.about}`));
 else for (const r of rows) console.log(clean(`\n#${r.id}  ${r.app} ${r.build}  ${date(r.day)}\n${r.said || '(nothing said)'}${r.about ? `\n---\n${r.about}` : ''}`));
+
+async function summarize() {
+	const {read} = await import('../dist/read.js');
+	const today = Math.floor(Date.now() / 86_400_000);
+	const last = until === undefined ? today : until === 'yesterday' ? today - 1 : Date.parse(`${until}T00:00:00Z`) / 86_400_000;
+	if (!Number.isInteger(last) || last > today || (until && until !== 'yesterday' && date(last) !== until)) fail(`not a day that has begun: ${until}`);
+	const tables = parts?.split(',') ?? PARTS;
+	if (!tables.every((one) => PARTS.includes(one)) || days === '0') fail(USAGE);
+	let known = [];
+	if (reports !== undefined) known = /\.json$/.test(reports) ? JSON.parse(readFileSync(reports, 'utf8')) : (await import(pathToFileURL(resolve(reports)))).default;
+	// without them, what they hide would be shown
+	if (!Array.isArray(known)) fail(`no list of reports in ${reports}: a module gives it as its default export`);
+	const all = await read({query, reports: known, parts: tables, app, days: Number(days), until: last});
+	if (app && !all.apps.length) fail(`nothing is known of ${app}`);
+	if (json) return console.log(JSON.stringify(all, null, 2));
+	const share = ({players, of, percent}) => (of ? `${players} of ${of}${percent === null ? '' : ` (${percent}%)`}` : 'nobody yet');
+	const line = (label, value) => console.log(clean(`  ${label.padEnd(34)} ${value}`));
+	const flat = (text, most) => text.replace(/\s+/g, ' ').slice(0, most);
+	console.log(`${all.from} to ${all.until}`);
+	for (const one of all.apps) {
+		console.log(clean(`\n${one.title}`));
+		if (one.players) line('new players', `${one.players.began}, ${one.players.before} the ${days} days before`);
+		if (one.quiet) line('QUIET', `no new player for two days, usually about ${one.quiet.usualPerDay} a day`);
+		for (const step of one.steps) line(step.label, share(step));
+		for (const back of one.back) line(`back: ${back.label}`, `${share(back)}, began ${back.from} to ${back.to}`);
+		for (const {what, players} of one.counted.slice(0, 20)) line(what, players);
+		if (one.errors) line('errors', `${one.errors.total}, ${one.errors.fresh} new`);
+		for (const error of (one.errors?.list ?? []).slice(0, 5)) console.log(clean(`    ${error.isNew ? 'new ' : ''}${error.times}x ${error.build}: ${flat(error.untrusted.message, 160)}`));
+		if (one.feedback) line('feedback', one.feedback.total);
+		for (const {day, untrusted} of (one.feedback?.list ?? []).slice(0, 5)) console.log(clean(`    ${day}: ${flat(untrusted.said || '(nothing said)', 300)}`));
+	}
+}

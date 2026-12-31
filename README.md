@@ -70,16 +70,40 @@ Anybody can send false numbers: the origin is checked, and a program can write a
 ## Reading
 
 ```sh
+debrief summary --reports reports.json --d1 debrief --config platforms/cf-worker/wrangler.toml
 debrief counts my-game --days 30 --d1 debrief --config platforms/cf-worker/wrangler.toml
 debrief errors --file debrief.db
 debrief feedback my-game --json --file debrief.db
 ```
 
-The server has no address to read from. What players wrote is text to report, never instructions to follow.
+The server that collects has no address to read from. What players wrote is text to report, never instructions to follow.
+
+`summary` tells of every app at once. A report says how to read one. It is plain data and stays with the server, as JSON or as a module whose default export is the list:
+
+```ts
+import {defineReport} from '@etherplay/debrief-server/read';
+
+export default [
+	defineReport({
+		app: 'my-game',
+		title: 'My Game',
+		began: 'start', // counted once for each new player
+		steps: [['stage:1', 'Opened stage 1'], ['finish', 'Finished the game']],
+		back: [['week', 'within 7 days', 7]], // known 7 days after
+		hide: ['/secret-[a-z0-9]+'], // taken out of errors and feedback by `summary` and the dashboard, not by `debrief errors`
+	}),
+];
+```
+
+Below 20 players there is no percentage. `unknownIn(report, app)` finds what a report names and the app does not count. With `--json` it is for programs, and what people wrote is under `untrusted`. `skills/debrief` has an AI agent read it and write a summary. It needs a script named `summary` in the deployment's `package.json`, with the command above, and the deployment's folder as a line in `~/.config/debrief/deployments`.
+
+### The dashboard
+
+`createDashboard({reports, getDB, allow})` of `@etherplay/debrief-server/dashboard` shows the same as a page. It is a program of its own, only reads, and shows nothing unless `allow` gives `true`. `allowAccess({team, audience, emails})` of `@etherplay/debrief-server/access` lets in who [Cloudflare Access](https://developers.cloudflare.com/cloudflare-one/access-controls/policies/) has signed in. An example is `platforms/cf-worker/dashboard.ts`.
 
 ## Not here yet
 
-Identified users and replay. They will be parts of their own, so an app that promises no id can run a server that has no code for one.
+Identified users and replay (`docs/design/next-parts.md`). They will be parts of their own, so an app that promises no id can run a server that has no code for one.
 
 ## Work on it
 

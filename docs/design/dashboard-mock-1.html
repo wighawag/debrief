@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>debrief dashboard, mock 1</title>
+<style>
+:root {
+	color-scheme: light dark;
+	--bg: #f4f3ef; --card: #fff; --ink: #1c1f24; --soft: #62666f; --line: #dedbd2;
+	--bar: #2f6f8f; --track: #e9e6de; --bad: #b3372b; --bad-bg: #fbeae7; --new: #8a5a00; --new-bg: #fbf0d9;
+}
+@media (prefers-color-scheme: dark) {
+	:root {
+		--bg: #14171b; --card: #1d2127; --ink: #e9e8e4; --soft: #a0a5ae; --line: #323740;
+		--bar: #6fb3d2; --track: #2a2f37; --bad: #ff9c8f; --bad-bg: #3a2220; --new: #f0c36a; --new-bg: #352c19;
+	}
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.45 system-ui, sans-serif; }
+.mock { background: var(--new-bg); color: var(--new); font-size: 13px; padding: 6px 16px; text-align: center; }
+main { max-width: 920px; margin: 0 auto; padding: 16px 16px 64px; }
+header { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+h1 { font-size: 22px; margin: 0; overflow-wrap: anywhere; }
+h2 { font-size: 16px; margin: 0 0 12px; }
+section, .game { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; min-height: 44px; }
+button:focus-visible, summary:focus-visible { outline: 3px solid var(--bar); outline-offset: 2px; }
+.back { padding: 0 8px 0 0; color: var(--bar); }
+.pick { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--card); }
+.pick button { padding: 0 14px; }
+.pick [aria-pressed=true], .tabs [aria-pressed=true] { background: var(--bar); color: var(--card); }
+.look { list-style: none; margin: 0; padding: 0; }
+.look li + li { border-top: 1px solid var(--line); }
+.look button { width: 100%; text-align: left; padding: 10px 0; display: flex; gap: 10px; align-items: baseline; }
+.tag { flex: none; font-size: 13px; border-radius: 5px; padding: 2px 7px; background: var(--new-bg); color: var(--new); }
+.tag.bad { background: var(--bad-bg); color: var(--bad); }
+.games { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); }
+.game { display: flex; flex-direction: column; align-items: stretch; width: 100%; text-align: left; margin: 0; }
+.game:hover { border-color: var(--bar); }
+.game b { font-size: 17px; }
+.big { font-size: 30px; font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1.2; margin-top: 8px; }
+.soft { color: var(--soft); font-size: 14px; }
+.facts { margin: 10px 0 0; display: grid; gap: 4px; font-size: 15px; }
+.facts div { display: flex; justify-content: space-between; gap: 12px; }
+.facts dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.facts .bad { color: var(--bad); }
+.tabs { display: grid; grid-template-columns: repeat(3, auto); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--card); margin-bottom: 16px; }
+.tabs button { padding: 0 4px; font-size: 14px; white-space: nowrap; }
+.steps { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.steps .row { display: flex; justify-content: space-between; gap: 12px; }
+.steps .n { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.track { height: 10px; background: var(--track); border-radius: 5px; margin-top: 4px; overflow: hidden; }
+.track i { display: block; height: 100%; background: var(--bar); border-radius: 5px; }
+.drop { color: var(--bad); font-size: 14px; }
+svg { display: block; width: 100%; height: 120px; }
+.axis { display: flex; justify-content: space-between; }
+details { border-top: 1px solid var(--line); padding: 4px 0; }
+details:first-of-type { border-top: 0; }
+summary { cursor: pointer; padding: 8px 0; min-height: 44px; overflow-wrap: anywhere; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--bg); border-radius: 6px; padding: 10px; font-size: 13px; margin: 4px 0 10px; }
+.said { border-top: 1px solid var(--line); padding: 12px 0; }
+.said:first-of-type { border-top: 0; }
+.said p { margin: 4px 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.empty { color: var(--soft); margin: 0; }
+</style>
+</head>
+<body>
+<div class="mock">Mock 1. Every game, number and message here is invented.</div>
+<main id="app"></main>
+<script>
+// Invented data. `day`: new players on each of the last 30 days, the last one is today.
+const GAMES = [
+	{
+		id: 'lantern-keep', name: 'Lantern Keep', day: [4,6,5,9,7,5,8,6,4,7,9,12,8,7,6,9,11,8,7,10,9,12,14,11,9,13,16,12,15,9], before7: 66,
+		steps: [['Opened the first level', 1], ['Finished level 1', .86], ['Finished level 3', .71], ['Finished level 5', .38], ['Finished level 8', .29], ['Finished the game', .17]],
+		back: [['The next day', 1, .24], ['Within 7 days', 7, .37], ['After 30 days', 30, 0]],
+		errors: [
+			{fresh: true, times: 14, build: 'v31', last: 'today', first: 'yesterday', message: "TypeError: Cannot read properties of undefined (reading 'lamp')", stack: 'at lightLamp (level.js:212:18)\nat onTap (input.js:88:5)', about: 'level 5, phone, 390 by 844'},
+			{fresh: false, times: 3, build: 'v30', last: '4 days ago', first: '9 days ago', message: 'NotAllowedError: play() failed because the user did not interact with the document first', stack: 'at startMusic (sound.js:40:9)', about: 'title screen, desktop'},
+		],
+		said: [
+			{fresh: true, day: 'today', build: 'v31', text: 'Stuck on level 5, the last lamp does nothing when I tap it.', about: 'level 5, phone'},
+			{fresh: true, day: 'yesterday', build: 'v31', text: 'Lovely music. Could you add a way to undo a move?', about: ''},
+			{fresh: false, day: '6 days ago', build: 'v30', text: 'too easy until level 4 then too hard', about: 'level 4, desktop'},
+		],
+	},
+	{
+		id: 'paper-boats', name: 'Paper Boats', day: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,2,1,0,1,0], before7: 0,
+		steps: [['Began a race', 1], ['Finished a race', .8], ['Won a race', .4]],
+		back: [['The next day', 1, .34], ['Within 7 days', 7, 0]],
+		errors: [], said: [],
+	},
+	{
+		id: 'night-shift', name: 'Night Shift', day: [3,2,4,3,5,2,3,4,2,3,3,2,4,3,2,3,4,2,3,2,3,2,3,4,2,3,2,3,0,0], before7: 19,
+		steps: [['Took the job', 1], ['Got through the first night', .78], ['Got through the third night', .52], ['Reached the ending', .31]],
+		back: [['The next day', 1, .19], ['Within 7 days', 7, .3]],
+		errors: [{fresh: false, times: 2, build: 'main', last: '12 days ago', first: '12 days ago', message: 'QuotaExceededError: the save could not be written', stack: 'at save (keep.js:19:3)', about: 'night 2, phone'}],
+		said: [{fresh: false, day: '9 days ago', build: 'main', text: 'The phone call on night 3 scared me. More please', about: ''}],
+		quiet: 'No new player for 2 days. There are usually about 3 a day.',
+	},
+];
+const state = {game: null, tab: 'players', days: 7};
+const sum = (list) => list.reduce((a, b) => a + b, 0);
+const el = (tag, props = {}, ...kids) => {
+	const node = document.createElement(tag);
+	for (const [key, value] of Object.entries(props)) key.startsWith('on') ? node.addEventListener(key.slice(2), value) : node.setAttribute(key, value);
+	node.append(...kids.filter((kid) => kid !== null && kid !== undefined && kid !== false));
+	return node;
+};
+// A share is given only of 20 players or more: below that it says more than is known.
+const share = (n, of) => (of >= 20 ? ` (${Math.round((100 * n) / of)}%)` : '');
+const go = (change) => { Object.assign(state, change); draw(); scrollTo(0, 0); };
+const began = (game) => sum(game.day.slice(-state.days));
+const fresh = (list) => list.filter((one) => one.fresh).length;
+const plural = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
+
+function period() {
+	return el('div', {class: 'pick', role: 'group', 'aria-label': 'Period'}, ...[7, 30].map((days) =>
+		el('button', {'aria-pressed': state.days === days, onclick: () => { state.days = days; draw(); }}, `${days} days`)));
+}
+function overview() {
+	const look = GAMES.flatMap((game) => [
+		...game.errors.filter((one) => one.fresh).map((one) => ['bad', 'New error', `${game.name}: ${one.times} times in ${one.build}. ${one.message}`, game.id, 'errors']),
+		fresh(game.said) && ['', 'Feedback', `${game.name}: ${plural(fresh(game.said), 'new message')}`, game.id, 'feedback'],
+		game.quiet && ['', 'Quiet', `${game.name}: ${game.quiet}`, game.id, 'players'],
+	].filter(Boolean));
+	return [
+		el('header', {}, el('h1', {}, 'All games'), period()),
+		el('section', {}, el('h2', {}, 'Since your last visit'),
+			look.length ? el('ul', {class: 'look'}, ...look.map(([kind, tag, text, id, tab]) =>
+				el('li', {}, el('button', {onclick: () => go({game: id, tab})}, el('span', {class: `tag ${kind}`}, tag), el('span', {style: 'overflow-wrap:anywhere;min-width:0'}, text)))))
+			: el('p', {class: 'empty'}, 'Nothing new.')),
+		el('div', {class: 'games'}, ...GAMES.map((game) => {
+			const n = began(game), last = game.steps.at(-1), [label, , rate] = game.back[0], of = sum(game.day.slice(-state.days, -1));
+			const came = Math.round(of * rate);
+			return el('button', {class: 'game', onclick: () => go({game: game.id, tab: 'players'})},
+				el('b', {}, game.name),
+				el('div', {class: 'big'}, String(n)),
+				el('div', {class: 'soft'}, `new players in ${state.days} days${state.days === 7 ? `, ${game.before7} the 7 days before` : ''}`),
+				el('dl', {class: 'facts'},
+					el('div', {}, el('dt', {}, last[0]), el('dd', {}, `${Math.round(n * last[1])} of ${n}${share(Math.round(n * last[1]), n)}`)),
+					el('div', {}, el('dt', {}, 'Back the next day'), el('dd', {}, `${came} of ${of}${share(came, of)}`)),
+					el('div', {}, el('dt', {}, 'New errors'), el('dd', {class: fresh(game.errors) ? 'bad' : ''}, String(fresh(game.errors)))),
+					el('div', {}, el('dt', {}, 'New feedback'), el('dd', {}, String(fresh(game.said))))));
+		})),
+	];
+}
+function chart(days) {
+	const most = Math.max(...days, 1), wide = 300 / days.length, svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+	svg.setAttribute('viewBox', '0 0 300 100'); svg.setAttribute('preserveAspectRatio', 'none');
+	svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', `New players a day, the oldest first: ${days.join(', ')}`);
+	days.forEach((n, i) => {
+		const bar = document.createElementNS('http://www.w3.org/2000/svg', 'rect'), high = Math.max(n ? 2 : .7, (96 * n) / most);
+		for (const [key, value] of Object.entries({x: i * wide + wide * .12, y: 100 - high, width: wide * .76, height: high, fill: 'var(--bar)'})) bar.setAttribute(key, value);
+		svg.append(bar);
+	});
+	return svg;
+}
+function players(game) {
+	const n = began(game), steps = game.steps.map(([label, rate]) => [label, Math.round(n * rate)]);
+	const drops = steps.map(([, count], i) => (i ? steps[i - 1][1] - count : 0)), worst = n >= 20 ? drops.indexOf(Math.max(...drops)) : -1;
+	const days = game.day.slice(-state.days);
+	return [
+		n < 20 && el('section', {}, el('p', {class: 'empty'}, `Only ${plural(n, 'new player')} in this time: too few to compare, so no percentages are shown.`)),
+		el('section', {}, el('h2', {}, `${plural(n, 'new player')} in ${state.days} days`), chart(days),
+			el('div', {class: 'axis soft'}, el('span', {}, `${state.days} days ago`), el('span', {}, `most in a day: ${Math.max(...days)}`), el('span', {}, 'today'))),
+		el('section', {}, el('h2', {}, 'How far they got'), el('ul', {class: 'steps'}, ...steps.map(([label, count], i) =>
+			el('li', {}, el('div', {class: 'row'}, el('span', {}, label), el('span', {class: 'n'}, `${count}${share(count, n)}`)),
+				el('div', {class: 'track'}, el('i', {style: `width:${n ? (100 * count) / n : 0}%`})),
+				i === worst && el('div', {class: 'drop'}, `The biggest loss: ${drops[i]} players stopped before this`))))),
+		el('section', {}, el('h2', {}, 'Who came back'), el('dl', {class: 'facts'}, ...game.back.map(([label, after, rate]) => {
+			const of = sum(game.day.slice(-state.days, -after)), came = Math.round(of * rate);
+			return el('div', {}, el('dt', {}, label), el('dd', {}, of ? `${came} of ${of}${share(came, of)}` : 'too early to say'));
+		})), el('p', {class: 'soft', style: 'margin:10px 0 0'}, 'Only players who began long enough ago are in each line. A phone and a laptop are two players.')),
+	];
+}
+function errors(game) {
+	return [el('section', {}, el('h2', {}, 'Errors'), ...(game.errors.length ? game.errors.map((one) =>
+		el('details', {}, el('summary', {}, one.fresh && el('span', {class: 'tag bad', style: 'margin-right:8px'}, 'new'), one.message, el('div', {class: 'soft'}, `${one.times} times in ${one.build}, last ${one.last}`)),
+			el('pre', {}, one.stack), el('p', {class: 'soft'}, `First seen ${one.first}. ${one.about}`))) : [el('p', {class: 'empty'}, 'No error reported.')]))];
+}
+function feedback(game) {
+	return [el('section', {}, el('h2', {}, 'What players wrote'), ...(game.said.length ? game.said.map((one) =>
+		el('div', {class: 'said'}, el('div', {class: 'soft'}, one.fresh && el('span', {class: 'tag', style: 'margin-right:8px'}, 'new'), `${one.day}, ${one.build}`), el('p', {}, one.text), one.about && el('div', {class: 'soft'}, one.about))) : [el('p', {class: 'empty'}, 'Nobody has written yet.')]))];
+}
+function draw() {
+	const app = document.getElementById('app'), game = GAMES.find((one) => one.id === state.game);
+	if (!game) return app.replaceChildren(...overview());
+	const tabs = {players: 'Players', errors: `Errors (${game.errors.length})`, feedback: `Feedback (${game.said.length})`};
+	app.replaceChildren(
+		el('button', {class: 'back', onclick: () => go({game: null})}, '← All games'),
+		el('header', {}, el('h1', {}, game.name), state.tab === 'players' && period()),
+		el('div', {class: 'tabs', role: 'group', 'aria-label': 'What to see'}, ...Object.entries(tabs).map(([tab, label]) =>
+			el('button', {'aria-pressed': state.tab === tab, onclick: () => { state.tab = tab; draw(); }}, label))),
+		...{players, errors, feedback}[state.tab](game).filter(Boolean));
+}
+draw();
+</script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+# The dashboard: a Worker of its own, on the database of wrangler.toml.
+# Deploy: wrangler deploy --config dashboard.toml
+name = "debrief-dashboard"
+main = "dashboard.ts"
+compatibility_date = "2026-06-01"
+workers_dev = true
+preview_urls = false
+
+[observability]
+enabled = false
+
+# Of the Cloudflare Access application that is before it. Without them nobody gets in.
+[vars]
+ACCESS_TEAM = ""     # my-team of https://my-team.cloudflareaccess.com
+ACCESS_AUDIENCE = "" # "Application Audience (AUD) Tag"
+ACCESS_EMAILS = ""   # me@example.com, you@example.com
+
+[[d1_databases]]
+binding = "DB"
+database_name = "debrief"
+database_id = ""

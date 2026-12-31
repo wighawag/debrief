@@ -33,3 +33,12 @@ test('server: with counts alone, no way to keep errors or feedback is in it', as
 	assert.match(text, /debrief_counts/);
 	assert.doesNotMatch(text, /debrief_errors|debrief_feedback/);
 });
+test('the dashboard has no word that writes, and nothing that takes', async () => {
+	const text = await bundle(`import {createDashboard} from './debrief-server/src/dashboard.ts'; import {allowAccess} from './debrief-server/src/access.ts'; globalThis.s = createDashboard(globalThis.o); globalThis.a = allowAccess(globalThis.o);`);
+	assert.match(text, /debrief_counts/);
+	assert.doesNotMatch(text, /\b(INSERT|UPDATE|DELETE|REPLACE|DROP|ALTER|CREATE|PRAGMA|ATTACH)\b/);
+});
+test('server: nothing that reads is in the one that collects', async () => {
+	const text = await bundle(`import {createServer} from './debrief-server/src/index.ts'; import {counts} from './debrief-server/src/counts.ts'; import {errors} from './debrief-server/src/errors.ts'; import {feedback} from './debrief-server/src/feedback.ts'; globalThis.s = createServer({apps: [], parts: [counts, errors, feedback], getDB: globalThis.d});`);
+	assert.doesNotMatch(text, /SELECT \*|<!doctype/);
+});
