@@ -17,6 +17,8 @@ export interface ErrorsOptions extends Sends {
 	app: Pick<App, 'name' | 'errors'>;
 	/** what helps to see the same, such as the page, the browser and the screen. Sent as it is, but for `without` */
 	about?: () => Record<string, string | number | undefined>;
+	/** asked before each report. Default: always. To let players refuse: `() => !counts.refused()` */
+	allowed?: () => boolean;
 	/** a page that goes wrong over and over says no more than this. Default 8 */
 	most?: number;
 }
@@ -24,7 +26,7 @@ type Listens = Pick<Window, 'addEventListener' | 'removeEventListener'> & {conso
 
 export type Errors = ReturnType<typeof createErrors>;
 export function createErrors(options: ErrorsOptions) {
-	const {app, build, about = () => ({}), most = 8} = options;
+	const {app, build, about = () => ({}), allowed = () => true, most = 8} = options;
 	const told = new Set<string>();
 	const last: string[] = [];
 
@@ -37,7 +39,7 @@ export function createErrors(options: ErrorsOptions) {
 		if (!message || NOISE.test(message) || NOISE.test(stack)) return;
 		last.push(message.slice(0, 200));
 		if (last.length > 3) last.shift();
-		if (!options.api || !app.errors || told.has(message) || told.size >= most) return;
+		if (!options.api || !app.errors || told.has(message) || told.size >= most || !allowed()) return;
 		told.add(message);
 		send(options, app.name, 'errors', {
 			build,

@@ -50,9 +50,11 @@ const feedback = createFeedback(to);
 await feedback.send('Too hard!', errors.last().join('\n'));
 ```
 
+Errors are reported whether or not the player is counted. To let "Don't count me" stop them too: `createErrors({...to, allowed: () => !counts.refused()})`.
+
 With an empty `api` nothing is sent. A browser that a program drives is not counted. Long hex, mail addresses and the queries of links are taken out of errors before they are sent; other personal text in an error message is not recognised.
 
-Tell players what is counted and let them refuse, before you count.
+Tell players what is counted and let them refuse, before you count. Tell them of error reports too.
 
 ## The server
 

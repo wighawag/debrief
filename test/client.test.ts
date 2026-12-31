@@ -143,6 +143,21 @@ test('errors: a link keeps its line numbers; and a page says no more than its mo
 	for (let i = 0; i < 5; i++) errors.report(`e${i}`);
 	assert.equal(sent.length, 2);
 });
+test('errors go through by default though counting is refused, unless the app says otherwise', () => {
+	const {counts} = browser(setup());
+	counts.refuse();
+	const sent: RequestInit[] = [];
+	const to = {app: game, api: 'https://debrief.example', build: 'main', fetch: fetchOf(setup(), sent)};
+	createErrors(to).report('by default');
+	assert.equal(sent.length, 1);
+	const errors = createErrors({...to, allowed: () => !counts.refused()});
+	errors.report('refused');
+	assert.equal(sent.length, 1);
+	assert.deepEqual(errors.last(), ['refused'], 'still there for feedback, which the player sends');
+	counts.refuse(false);
+	errors.report('refused');
+	assert.equal(sent.length, 2);
+});
 test('feedback is received or not, and an app without it sends nothing', async () => {
 	const s = setup();
 	const all = {api: 'https://debrief.example', build: 'main', fetch: fetchOf(s)};
