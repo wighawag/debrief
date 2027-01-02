@@ -16,6 +16,9 @@ main { max-width: 920px; margin: 0 auto; padding: 16px 16px 64px; }
 header { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; margin-bottom: 16px; }
 h1 { font-size: 22px; margin: 0; overflow-wrap: anywhere; }
 h2 { font-size: 16px; margin: 0 0 12px; }
+h3 { font-size: 14px; margin: 16px 0 6px; color: var(--soft); }
+.within { list-style: none; margin: 10px 0 6px; padding: 0 0 0 12px; border-left: 3px solid var(--track); display: grid; gap: 6px; }
+.within span { overflow-wrap: anywhere; }
 section, .game { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin-bottom: 16px; }
 a { color: inherit; text-decoration: none; }
 [hidden] { display: none !important; }

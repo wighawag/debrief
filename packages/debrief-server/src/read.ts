@@ -15,7 +15,7 @@ export interface Report {
 	steps?: [what: string, label: string][];
 	/** who comes back: what is counted, its name, and the days after which it can be known */
 	back?: [what: string, label: string, days: number][];
-	/** the links that players come by, and their names for people: `{reddit: 'The post on Reddit'}`. `{}` shows them as they are. Needs `began` */
+	/** the links that players come by, `platform/campaign`, and the names of platforms and campaigns for people: `{x: 'X', launch: 'The launch'}`. `{}` shows them as they are. Needs `began` */
 	refs?: Record<string, string>;
 	/** games that were sent by themselves, by level */
 	games?: GamesReport;
@@ -42,7 +42,9 @@ export function unknownIn(report: Report, app: App): string[] {
 	const {opened, done, names = {}} = report.games ?? {};
 	const levels = [opened, done].flatMap((what) => (what ? Object.keys(names).map((level) => what.replace('{level}', level)) : []));
 	const named = [levels, report.began ?? [], (report.steps ?? []).map(([what]) => what), (report.back ?? []).map(([what]) => what)].flat();
-	const links = Object.keys(report.refs ?? {}).filter((ref) => !app.counts || refOf(ref, app.counts) !== ref);
+	const refs = app.counts?.refs;
+	const isLink = (name: string) => (Array.isArray(refs) ? name === 'other' || refs.some((ref) => refOf(ref, {events: [], refs}) === ref && ref.split('/').includes(name)) : !!refs && !name.includes('/') && refOf(name, {events: [], refs}) === name);
+	const links = Object.keys(report.refs ?? {}).filter((name) => !isLink(name));
 	return [...named.filter((what) => !app.counts || !isCounted(what, app.counts)), ...links.map((ref) => `ref ${ref}`)];
 }
 
@@ -84,17 +86,26 @@ export interface AppSummary {
 	/** `total` and `fresh`, those new in the period, can be more than what is listed. null: not read */
 	errors: {total: number; fresh: number; list: ErrorSummary[]} | null;
 	feedback: {total: number; list: FeedbackSummary[]} | null;
-	/** the links by which players of the period first came, those of most players first, at most `MOST_REFS`. null: not read, or the report has no `refs` or no `began` */
-	refs: {total: number; players: number; list: RefSummary[]} | null;
+	/** the links by which players of the period first came: `list` by platform, and `campaigns`, of the links that name one. null: not read, or the report has no `refs` or no `began` */
+	refs: (RefsSummary & {campaigns: RefsSummary}) | null;
 	/** sent by themselves in the period, those of the level with the most first */
 	games: {total: number; levels: LevelSummary[]} | null;
 }
+export interface RefsSummary {
+	total: number;
+	players: number;
+	/** those of most players first, at most `MOST_REFS` */
+	list: RefSummary[];
+}
 export interface RefSummary {
-	/** where an app takes `any`, a stranger can have written it */
+	/** the platform or the campaign. Where an app takes `any`, a stranger can have written it */
 	ref: string;
 	label: string;
 	players: number;
 	steps: ({what: string; label: string} & Share)[];
+	/** the campaigns of this platform, or the platforms of this campaign, at most `MOST_WITHIN`, and how many got to the last step */
+	withinTotal: number;
+	within: {ref: string; label: string; players: number; last: ({label: string} & Share) | null}[];
 }
 export interface LevelSummary {
 	level: string;
@@ -135,6 +146,7 @@ export const ENOUGH = 20;
 export const MOST_LISTED = 100;
 export const MOST_OF_A_LEVEL = 20;
 export const MOST_REFS = 20;
+export const MOST_WITHIN = 10;
 const QUIET = {days: 2, usualDays: 14, usual: 2};
 
 export const dateOf = (day: number) => new Date(day * DAY_MS).toISOString().slice(0, 10);
@@ -163,18 +175,44 @@ function levelsOf(rows: any[], report: GamesReport = {}, sum: (what: string) => 
 		.sort((a, b) => totalOf(b.ends) - totalOf(a.ends) || a.level.localeCompare(b.level, 'en', {numeric: true}));
 }
 
-function refsOf(rows: any[], {refs = {}, began, steps = []}: Report): RefSummary[] {
-	const byRef = new Map<string, Map<string, number>>();
-	for (const {ref, what, players} of rows) byRef.set(ref, (byRef.get(ref) ?? new Map()).set(what, players));
-	return [...byRef]
-		.map(([ref, all]) => {
-			const of = (what: string) => all.get(what) ?? 0;
-			const players = of(began!);
-			const label = Object.hasOwn(refs, ref) ? refs[ref] : ref;
-			return {ref, label, players, steps: steps.map(([what, label]) => ({what, label, ...shareOf(of(what), players)}))};
-		})
-		.filter(({players}) => players)
-		.sort((a, b) => b.players - a.players || (a.ref < b.ref ? -1 : 1));
+type Link = {platform: string; campaign?: string; what: string; players: number};
+/** by platform or by campaign, and each of them by the other */
+function refsOf(links: Link[], by: 'platform' | 'campaign', {refs = {}, began, steps = []}: Report): RefsSummary {
+	const other = by === 'platform' ? 'campaign' : 'platform';
+	const sumsBy = (key: typeof by, some: Link[]) => {
+		const all = new Map<string, {links: Link[]; sums: Map<string, number>}>();
+		for (const link of some) {
+			const ref = link[key];
+			if (!ref) continue;
+			if (!all.has(ref)) all.set(ref, {links: [], sums: new Map()});
+			const {links, sums} = all.get(ref)!;
+			links.push(link);
+			sums.set(link.what, (sums.get(link.what) ?? 0) + link.players);
+		}
+		return [...all]
+			.map(([ref, {links, sums}]) => ({ref, label: Object.hasOwn(refs, ref) ? refs[ref] : ref, players: sums.get(began!) ?? 0, links, sums}))
+			.filter(({players}) => players)
+			.sort((a, b) => b.players - a.players || (a.ref < b.ref ? -1 : 1));
+	};
+	const all = sumsBy(by, links);
+	const last = steps.at(-1);
+	return {
+		total: all.length,
+		players: all.reduce((sum, {players}) => sum + players, 0),
+		list: all.slice(0, MOST_REFS).map(({ref, label, players, links, sums}) => {
+			const within = sumsBy(other, links);
+			return {
+				ref,
+				label,
+				players,
+				steps: steps.map(([what, label]) => ({what, label, ...shareOf(sums.get(what) ?? 0, players)})),
+				withinTotal: within.length,
+				within: within
+					.slice(0, MOST_WITHIN)
+					.map((one) => ({ref: one.ref, label: one.label, players: one.players, last: last ? {label: last[1], ...shareOf(one.sums.get(last[0]) ?? 0, one.players)} : null})),
+			};
+		}),
+	};
 }
 
 export async function read({query, reports = [], parts = PARTS, app, days = 7, until, now = Date.now()}: ReadOptions): Promise<Summary> {
@@ -223,7 +261,10 @@ export async function read({query, reports = [], parts = PARTS, app, days = 7, u
 			if (!steps.length) for (const {what, since, players} of counts) if (since >= from && since <= end) counted.set(what, (counted.get(what) ?? 0) + players);
 			const [errors, feedback] = [mine('errors'), mine('feedback')];
 			const games = levelsOf(mine('games'), report.games, (what) => sum(what, from, end));
-			const refs = refsOf(mine('refs'), report);
+			const links = mine('refs').map(({ref, what, players}): Link => {
+				const [platform, campaign] = String(ref).split('/');
+				return {platform, campaign, what, players};
+			});
 			const replays = new Set(mine('replays').map((row) => row.feedback));
 			return {
 				app: name,
@@ -261,11 +302,7 @@ export async function read({query, reports = [], parts = PARTS, app, days = 7, u
 					total: feedback[0]?.total ?? 0,
 					list: feedback.map((row) => ({id: row.id, build: shown(row.build), day: dateOf(row.day), replay: replays.has(row.id), untrusted: {said: shown(row.said), about: shown(row.about)}})),
 				},
-				refs: !parts.includes('refs') || !began || !report.refs ? null : {
-					total: refs.length,
-					players: refs.reduce((all, {players}) => all + players, 0),
-					list: refs.slice(0, MOST_REFS).map((one) => ({...one, ref: shown(one.ref), label: shown(one.label)})),
-				},
+				refs: !parts.includes('refs') || !began || !report.refs ? null : {...refsOf(links, 'platform', report), campaigns: refsOf(links, 'campaign', report)},
 				games: !parts.includes('games') ? null : {total: games.reduce((all, {ends}) => all + totalOf(ends), 0), levels: games},
 			};
 		}),

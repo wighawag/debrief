@@ -20,8 +20,9 @@ export interface CountsConfig {
 	events: string[];
 	values?: Record<string, string[] | {from: number; to: number}>;
 	/**
-	 * links that players can come by, each in lower case: what is not listed is `other`. Or `any`:
-	 * 1 to 30 of `a-z0-9_-`, so that a new link needs no new build. Needs the table of `schema/refs.sql`
+	 * links that players can come by: a platform, or `platform/campaign`, each in lower case. Of one
+	 * that is not listed the platform is taken if that is, and else `other`. Or `any`: 1 to 30 of
+	 * `a-z0-9_-` for each of the two, so that a new link needs no new build. Needs `schema/refs.sql`
 	 */
 	refs?: string[] | 'any';
 }
@@ -80,11 +81,12 @@ const isOneOf = (value: string, allowed: string[] | {from: number; to: number} |
 	return /^(0|[1-9]\d{0,8})$/.test(value) && +value >= allowed.from && +value <= allowed.to;
 };
 export const isLevel = (level: string, {levels}: Pick<GamesConfig, 'levels'>): boolean => level.length <= 100 && isOneOf(level, levels);
-/** the name that a link is counted under, and undefined where there is none or the app counts none */
+/** what a link is counted under, `platform` or `platform/campaign`: undefined where there is none or the app counts none */
 export function refOf(ref: string | null | undefined, {refs}: CountsConfig): string | undefined {
 	if (!refs || !ref) return;
 	const name = ref.toLowerCase();
-	return (refs === 'any' ? /^[a-z0-9_-]{1,30}$/.test(name) : refs.includes(name)) ? name : 'other';
+	const isTaken = (one: string) => (refs === 'any' ? /^[a-z0-9_-]{1,30}(\/[a-z0-9_-]{1,30})?$/.test(one) : refs.includes(one));
+	return [name, name.split('/')[0]].find(isTaken) ?? 'other';
 }
 export function isCounted(what: unknown, {events, values = {}}: CountsConfig): what is string {
 	if (typeof what !== 'string' || what.length > 200) return false;

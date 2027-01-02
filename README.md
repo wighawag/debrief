@@ -60,14 +60,15 @@ Tell players what is counted and let them refuse, before you count. Tell them of
 
 ### What led them here
 
-Put a name in each link that you post, as `https://my-game.example/?ref=reddit`, and the counts tell how many players came by it and how far they got.
+Put a name in each link that you post: the platform, and what the post is about if you like, as `https://my-game.example/?ref=reddit/launch`. The counts tell how many players came by it and how far they got, so platforms can be compared with each other, and campaigns too.
 
 ```ts
-// app: {..., counts: {events, values, refs: ['reddit', 'discord']}}, or refs: 'any'
+// app: {..., counts: {events, values, refs: ['reddit', 'discord', 'reddit/launch']}}, or refs: 'any'
 const counts = createCounts({...to, storage: localStorage, ref: new URLSearchParams(location.search).get('ref')});
 ```
 
-- With a list, any other name is counted as `other`. With `any`, 1 to 30 of `a-z0-9_-` is taken as it is, so a new link needs no new build; but strangers can make up names too.
+- `?ref=<platform>` or `?ref=<platform>/<campaign>`. Use the same words each time: `x` and `twitter` are two platforms.
+- With `any`, 1 to 30 of `a-z0-9_-` is taken for each of the two, so a new link needs no new build; but strangers can make up names too. With a list only what is in it is. A link that is not taken as a whole is counted for its platform, if that is, and else as `other`.
 - It is the **first** link of a new player, remembered by their browser with what it told and sent with it. Who was counted before, and comes again by a link, is not told.
 - Who came by no link cannot be told from who came by one that was lost: an app store, a copied address without its `?ref`. And a player who copies the address from the bar shares your link, unless the page takes `ref` out of it with `history.replaceState` after `createCounts`.
 - It is a sum still, in a table of its own (`schema/refs.sql`), which has to be there before the server takes an app with `refs`. **A link that is given to one person makes it about that person**: give none.
@@ -166,7 +167,7 @@ export default [
 		began: 'start', // counted once for each new player
 		steps: [['stage:1', 'Opened stage 1'], ['finish', 'Finished the game']],
 		back: [['week', 'within 7 days', 7]], // known 7 days after
-		refs: {reddit: 'The post on Reddit'}, // names for the links; `{}` shows them as they are
+		refs: {x: 'X', launch: 'The launch'}, // names for platforms and campaigns; `{}` shows them as they are
 		hide: ['/secret-[a-z0-9]+'], // taken out of errors and feedback by `summary` and the dashboard, not by `debrief errors`
 	}),
 ];
@@ -182,7 +183,7 @@ With `replayPage: (app, env) => 'https://my-game.example/replay/'` feedback that
 
 Games that were sent by themselves are a tab of the dashboard, by level, for an app whose report has `games: {title, names, opened: 'start:{level}', done: 'done:{level}', ends: {lost: 'Lost'}, steps: 'turns'}`, all of it optional. The table has to be there. `summary` has them with `games` in `--parts`.
 
-What led players here is in the players tab, for an app whose report has `refs`. `summary` has it with `refs` in `--parts`. Both need the table of `schema/refs.sql`.
+What led players here is in the players tab, by platform and by campaign, and each by the other, for an app whose report has `refs`. `summary` has it with `refs` in `--parts`. Both need the table of `schema/refs.sql`.
 
 ## Not here yet
 

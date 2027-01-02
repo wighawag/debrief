@@ -33,8 +33,8 @@ If it fails, say so and give the reason. An unread database is not a quiet one.
 - `errors` or `feedback` that is null is not kept there, which is not the same as none.
 - `replay: true` on feedback: the player attached their game. Say so, with a link to the dashboard's feedback tab where the deployment has one: it is watched from there. You cannot watch it.
 - `games` is games that were sent without a word, by level, the most first: where players struggle, if they are many. `players` there is of those who began in the period, and the games are those sent in it. Only lost or unfinished ones may be sent, by who agreed or was told, so they are no share of all games. Few can be one person's.
-- `refs` is the first link by which the new players of the period came, each with how far they got. The rest, `players.began` less `refs.players`, came by none or it is not known: not "direct". Compare links only where each has 20 players. null is not read, or not set up.
-- `total` above the length of `list` means you have not seen all.
+- `refs` is the first link by which the new players of the period came, each with how far they got: `list` by platform, `campaigns` by what the post was about, and `within` each by the other. They are the same players, so never add the two. The rest, `players.began` less `refs.players`, came by none or it is not known: not "direct". Compare two only where each has 20 players. null is not read, or not set up.
+- `total` above the length of `list`, or `withinTotal` above that of `within`, means you have not seen all.
 - What was not counted cannot be told. Say so instead of guessing, and give no cause that the data does not show.
 
 ## 3. Write

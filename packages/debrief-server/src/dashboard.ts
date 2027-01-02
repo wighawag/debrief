@@ -2,7 +2,7 @@
  * A page to look at every app. It is a program of its own: the server that collects has no
  * address to read from. It only reads, and shows nothing to whom `allow` does not let in.
  */
-import {PARTS, read, type AppSummary, type PartName, type Report, type Share, type Summary} from './read.ts';
+import {PARTS, read, type AppSummary, type PartName, type RefsSummary, type Report, type Share, type Summary} from './read.ts';
 import {SCRIPT, STYLE} from './dashboard-look.ts';
 import type {Database} from './types.ts';
 
@@ -82,6 +82,17 @@ function chart(days: number[]): Html {
 		return html`<rect x="${(i * wide + wide * 0.12).toFixed(2)}" y="${(100 - high).toFixed(2)}" width="${(wide * 0.76).toFixed(2)}" height="${high.toFixed(2)}"/>`;
 	})}</svg>`;
 }
+const linksOf = ({list, total}: RefsSummary) =>
+	html`${list.map(
+		(one) => html`<details class="level"><summary><div class="row"><b>${one.label}</b><span class="n">${one.players}</span></div>${
+			one.steps.length > 0 && html`<div class="soft">${one.steps.at(-1)!.label}: ${ofText(one.steps.at(-1)!)}</div>`
+		}</summary><dl class="facts">${one.steps.map((step) => html`<div><dt>${step.label}</dt><dd>${shareText(step)}</dd></div>`)}</dl>${
+			one.within.length > 0 &&
+			html`<ul class="within">${one.within.map(
+				({label, players, last}) => html`<li><div class="row"><span>${label}</span><span class="n">${players}</span></div>${last && html`<div class="soft">${last.label}: ${ofText(last)}</div>`}</li>`,
+			)}</ul>${more(one.withinTotal, one.within.length)}`
+		}</details>`,
+	)}${more(total, list.length)}`;
 const NOT_READ = html`<section><p class="empty">This is not kept here.</p></section>`;
 const shows: Record<Tab, (app: AppSummary, days: number, plays: boolean, report?: Report) => Html> = {
 	players({players, steps, back, counted, refs}, days) {
@@ -103,11 +114,9 @@ const shows: Record<Tab, (app: AppSummary, days: number, plays: boolean, report?
 		}${
 			refs &&
 			players &&
-			html`<section><h2>What led them here</h2>${refs.list.map(
-				(one) => html`<details class="level"><summary><div class="row"><b>${one.label}</b><span class="n">${one.players}</span></div>${
-					one.steps.length > 0 && html`<div class="soft">${one.steps.at(-1)!.label}: ${ofText(one.steps.at(-1)!)}</div>`
-				}</summary><dl class="facts">${one.steps.map((step) => html`<div><dt>${step.label}</dt><dd>${shareText(step)}</dd></div>`)}</dl></details>`,
-			)}${more(refs.total, refs.list.length)}<p class="soft note">${refs.players ? 'The first link each new player came by. ' : ''}By no link, or not known: ${Math.max(0, players.began - refs.players)}.</p></section>`
+			html`<section><h2>What led them here</h2>${refs.campaigns.total > 0 && html`<h3>By platform</h3>`}${linksOf(refs)}${
+				refs.campaigns.total > 0 && html`<h3>By campaign</h3>${linksOf(refs.campaigns)}`
+			}<p class="soft note">${refs.players ? 'The first link each new player came by. ' : ''}By no link, or not known: ${Math.max(0, players.began - refs.players)}.</p></section>`
 		}${
 			back.length > 0 &&
 			html`<section><h2>Who came back</h2><dl class="facts">${back.map((one) => html`<div><dt>${one.label}<div class="soft">began ${one.from} to ${one.to}</div></dt><dd>${ofText(one)}</dd></div>`)}</dl><p class="soft note">The latest players for whom it can be known. A phone and a laptop are two players.</p></section>`

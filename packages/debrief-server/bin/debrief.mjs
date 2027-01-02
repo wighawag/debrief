@@ -101,7 +101,8 @@ async function summarize() {
 		if (one.players) line('new players', `${one.players.began}, ${one.players.before} the ${days} days before`);
 		if (one.quiet) line('QUIET', `no new player for two days, usually about ${one.quiet.usualPerDay} a day`);
 		for (const step of one.steps) line(step.label, share(step));
-		for (const {label, players, steps} of (one.refs?.list ?? []).slice(0, 10)) line(`came by: ${label}`, `${players}${steps.length ? `, ${steps.at(-1).label}: ${share(steps.at(-1))}` : ''}`);
+		const links = [['came by', one.refs?.list], ['campaign', one.refs?.campaigns.list]].flatMap(([of, list = []]) => list.slice(0, 10).map((link) => ({...link, of})));
+		for (const {of, label, players, steps} of links) line(`${of}: ${label}`, `${players}${steps.length ? `, ${steps.at(-1).label}: ${share(steps.at(-1))}` : ''}`);
 		if (one.refs) line('came by no link, or not known', Math.max(0, one.players.began - one.refs.players));
 		for (const back of one.back) line(`back: ${back.label}`, `${share(back)}, began ${back.from} to ${back.to}`);
 		for (const {what, players} of one.counted.slice(0, 20)) line(what, players);

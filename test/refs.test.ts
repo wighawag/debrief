@@ -8,7 +8,7 @@ import {unknownIn} from '../packages/debrief-server/src/read.ts';
 import {box, fetchOf, game, NOW, settled, setup, TODAY} from './helpers.ts';
 import {kept, report} from './kept.ts';
 
-const listed = {...game, counts: {...game.counts, refs: ['reddit', 'itch']}};
+const listed = {...game, counts: {...game.counts, refs: ['reddit', 'itch', 'reddit/launch']}};
 const any = {...game, counts: {...game.counts, refs: 'any' as const}};
 const parts = ['counts', 'refs'] as const;
 const refs = (s: ReturnType<typeof setup>) => s.rows('refs').map((r) => [r.ref, r.what, r.players]);
@@ -20,7 +20,8 @@ function visit(s: ReturnType<typeof setup>, ref: string | null, storage = box(),
 test('what a link may be called', () => {
 	for (const [ref, closed, open] of [
 		['reddit', 'reddit', 'reddit'], ['Reddit', 'reddit', 'reddit'], ['new_post-2', 'other', 'new_post-2'], ['other', 'other', 'other'],
-		['a b', 'other', 'other'], ['<b>', 'other', 'other'], ['me@example.com', 'other', 'other'], ['x'.repeat(31), 'other', 'other'],
+		['a b', 'other', 'other'], ['<b>', 'other', 'other'], ['Reddit/Launch', 'reddit/launch', 'reddit/launch'], ['itch/launch', 'itch', 'itch/launch'],
+		['reddit/a b', 'reddit', 'reddit'], ['reddit/', 'reddit', 'reddit'], ['reddit/a/b', 'reddit', 'reddit'], ['/launch', 'other', 'other'], [`reddit/${'x'.repeat(31)}`, 'reddit', 'reddit'], ['me@example.com', 'other', 'other'], ['x'.repeat(31), 'other', 'other'],
 		['', undefined, undefined], [null, undefined, undefined],
 	] as const) {
 		assert.equal(refOf(ref, listed.counts), closed, `${ref}`);
@@ -116,9 +117,29 @@ test('read: by link, how many came and how far they got', async () => {
 	const before = await k.get({reports, parts: [...parts], days: 1, until: TODAY - 7});
 	assert.deepEqual(before.apps[0].refs!.list.map(({ref}) => ref), ['old']);
 });
+test('read: platforms and campaigns are compared, and each by the other', async () => {
+	const k = kept();
+	k.count(0, 'start', 60);
+	for (const [ref, start, done] of [['x/launch', 20, 10], ['reddit/launch', 10, 1], ['x/update', 5, 2], ['x', 3, 0]] as const) {
+		k.came(0, ref, 'start', start);
+		if (done) k.came(0, ref, 'stage:2', done);
+	}
+	const {refs} = (await k.get({reports: [{...report, refs: {x: 'X', launch: 'The launch'}}], parts: [...parts]})).apps[0];
+	const short = ({total, players, list}: any) => [total, players, list.map((one: any) => [one.label, one.players, one.steps[1].players, one.within.map((w: any) => [w.label, w.players, w.last.players, w.last.percent])])];
+	assert.deepEqual(short(refs), [2, 38, [
+		['X', 28, 12, [['The launch', 20, 10, 50], ['update', 5, 2, null]]],
+		['reddit', 10, 1, [['The launch', 10, 1, null]]],
+	]]);
+	assert.deepEqual(short(refs!.campaigns), [2, 35, [
+		['The launch', 30, 11, [['X', 20, 10, 50], ['reddit', 10, 1, null]]],
+		['update', 5, 2, [['X', 5, 2, null]]],
+	]]);
+});
 test('a report that names a link that is not counted is found', () => {
 	const names = {...report, refs: {reddit: 'R', hn: 'H', other: 'O'}};
 	assert.deepEqual(unknownIn(names, listed), ['ref hn']);
+	assert.deepEqual(unknownIn({...names, refs: {launch: 'L', 'reddit/launch': 'both'}}, listed), ['ref reddit/launch']);
+	assert.deepEqual(unknownIn({...report, refs: {Reddit: 'R'}}, {...game, counts: {...game.counts, refs: ['Reddit']}}), ['ref Reddit'], 'it can never be counted');
 	assert.deepEqual(unknownIn(names, any), []);
 	assert.deepEqual(unknownIn(names, game), ['ref reddit', 'ref hn', 'ref other']);
 });
@@ -136,6 +157,11 @@ test('the dashboard shows them where a report names them, and as text', async ()
 	assert.match(text, /&lt;b&gt;x/);
 	assert.match(text, /Stage 2: 3 of 30 \(10%\)/);
 	assert.match(text, /By no link, or not known: 20\./);
+	assert.doesNotMatch(text, /By campaign/, 'none was named');
+	k.came(0, 'x/<i>y', 'start', 1);
+	assert.match(await show([{...report, refs: {}}]), /By campaign.*&lt;i&gt;y/s);
+	for (let i = 0; i < 11; i++) k.came(0, `x/c${i}`, 'start', 2);
+	assert.match(await show([{...report, refs: {}}]), /These are 10 of 12/);
 	assert.doesNotMatch(await show([report]), /What led them here/);
 	assert.doesNotMatch(await show([report, {app: 'quiet', began: 'start', refs: {}}]), /What led them here/, 'another app has links');
 });
