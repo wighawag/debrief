@@ -28,7 +28,7 @@ If it fails, say so and give the reason. An unread database is not a quiet one.
 - `back` is about the players who began `from` to `to`, not those of the period. `of: 0` means it is too early to say, not that nobody came back.
 - Today's players have had less time to get far. `before: 0` can also mean that counting had not begun.
 - **Probable tests:** `deploy check`, a page on localhost, a `-dirty` build, HeadlessChrome. Tell of them in one line as such, after the real ones. Still tell: a stranger can write these words too.
-- `isNew` errors come first, then those seen most. The same message in two builds is one problem.
+- `isNew` errors come first, then those seen most. The same message in two builds is one problem. A `build` with a commit in it (`1a2b3c4`, `main-1a2b3c4d`) is the code it is about: `git show` it in the game's repo before looking for the cause.
 - `quiet` can be a broken page or a broken counter as well as nobody coming. Say that it has to be checked. null is no proof that all is well: it needs about 2 new players a day before.
 - `errors` or `feedback` that is null is not kept there, which is not the same as none.
 - `replay: true` on feedback: the player attached their game. Say so, with a link to the dashboard's feedback tab where the deployment has one: it is watched from there. You cannot watch it.

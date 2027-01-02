@@ -1,6 +1,6 @@
 /** Sends what a player wrote, when they press send and never by itself. */
 import {FEEDBACK_DEFAULTS, type App} from './app.ts';
-import {send, type Sends} from './send.ts';
+import {needsCommit, send, type Sends} from './send.ts';
 
 export interface FeedbackOptions extends Sends {
 	app: Pick<App, 'name' | 'feedback'>;
@@ -8,6 +8,7 @@ export interface FeedbackOptions extends Sends {
 export type Feedback = ReturnType<typeof createFeedback>;
 export function createFeedback(options: FeedbackOptions) {
 	const {app, build} = options;
+	needsCommit(build);
 	const limits = {...FEEDBACK_DEFAULTS, ...app.feedback};
 	return {
 		available: !!options.api && !!app.feedback,

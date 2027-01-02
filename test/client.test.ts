@@ -168,3 +168,17 @@ test('feedback is received or not, and an app without it sends nothing', async (
 	assert.equal(await createFeedback({app: quiet, ...all}).send('x'), false);
 	assert.equal(await createFeedback({app: game, ...all, fetch: () => Promise.reject(new Error('offline'))}).send('x'), false);
 });
+
+test('a build that names no commit is told of in the console, once, and works all the same', async (t) => {
+	const warn = t.mock.method(console, 'warn', () => {});
+	// a module of its own: it says so once in a page
+	const fresh = async (n: string) => (await import(`../packages/debrief/src/send.ts?${n}`)).needsCommit as (build: string) => void;
+	for (const build of ['1a2b3c4', '1a2b3c4-dirty', 'main-1a2b3c4d', '2027-01-02-1a2b3c4d', '1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d']) (await fresh(build))(build);
+	assert.equal(warn.mock.callCount(), 0);
+	for (const build of ['main', 'v12', '', '2027-01-02', 'release']) {
+		const needsCommit = await fresh(`x${build}`);
+		needsCommit(build);
+		needsCommit(build);
+	}
+	assert.equal(warn.mock.callCount(), 5);
+});

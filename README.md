@@ -39,7 +39,8 @@ import {createCounts} from '@etherplay/debrief/counts';
 import {createErrors} from '@etherplay/debrief/errors';
 import {createFeedback} from '@etherplay/debrief/feedback';
 
-const to = {app, api: 'https://debrief.example', build: 'v12'};
+// `build` is the commit the page was built from
+const to = {app, api: 'https://debrief.example', build: version};
 
 const counts = createCounts({...to, storage: localStorage});
 counts.tell('start', 'stage:1'); // as often as you like: each is told once
@@ -51,6 +52,14 @@ errors.listen(); // what is thrown, and console.error
 const feedback = createFeedback(to);
 await feedback.send('Too hard!', errors.last().join('\n'));
 ```
+
+**Give `build` the commit** (`1a2b3c4`, or `main-1a2b3c4`), not `main` or `v12`: `git show` is then the code that a report is about, and two releases of one day are not mixed up. `createErrors` and `createFeedback` say so once in the console if it has none; they work all the same. A page cannot know its commit, so the build has to put it in:
+
+- **SvelteKit:** set `version.name` to the output of `git rev-parse --short HEAD`, then `import {version} from '$app/env'` (`$app/environment` before SvelteKit 3).
+- **Vite:** `define: {__COMMIT__: JSON.stringify(execSync('git rev-parse --short HEAD').toString().trim())}`.
+- **On Cloudflare Pages**, `CF_PAGES_COMMIT_SHA` is there too.
+
+The server takes it as it is: leave `builds` out of the app, or let its expression allow a commit. The counts can have a `build` of their own, such as `main`, to keep them in one sum.
 
 Errors are reported whether or not the player is counted. To let "Don't count me" stop them too: `createErrors({...to, allowed: () => !counts.refused()})`.
 

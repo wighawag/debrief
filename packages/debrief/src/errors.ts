@@ -1,6 +1,6 @@
 /** Tells what goes wrong on a page, with nothing about who it went wrong for. */
 import {ERROR_LENGTHS, type App} from './app.ts';
-import {send, type Sends} from './send.ts';
+import {needsCommit, send, type Sends} from './send.ts';
 
 /** nothing of ours, or nothing wrong */
 const NOISE = /ResizeObserver loop|(chrome|moz|safari)[a-z-]*extension:|AbortError|Script error\.?$/i;
@@ -27,6 +27,7 @@ type Listens = Pick<Window, 'addEventListener' | 'removeEventListener'> & {conso
 export type Errors = ReturnType<typeof createErrors>;
 export function createErrors(options: ErrorsOptions) {
 	const {app, build, about = () => ({}), allowed = () => true, most = 8} = options;
+	needsCommit(build);
 	const told = new Set<string>();
 	const last: string[] = [];
 
