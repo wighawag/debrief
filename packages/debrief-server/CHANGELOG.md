@@ -1,5 +1,16 @@
 # @etherplay/debrief-server
 
+## 0.6.0
+
+### Minor Changes
+
+- a8e709a: Links with a campaign: `?ref=reddit/launch`. The dashboard and the summary compare platforms, campaigns, and each by the other. `?ref=reddit` goes on as before. Deploy the server before the page, and post links with a campaign after both: a browser keeps what its first link was counted under.
+
+### Patch Changes
+
+- Updated dependencies [a8e709a]
+  - @etherplay/debrief@0.6.0
+
 ## 0.5.0
 
 ### Minor Changes
