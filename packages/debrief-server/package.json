@@ -1,6 +1,6 @@
 {
   "name": "@etherplay/debrief-server",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "The server of @etherplay/debrief, for any number of apps, on Cloudflare Workers, Node.js and others.",
   "license": "AGPL-3.0-only",
   "repository": {
