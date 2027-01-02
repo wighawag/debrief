@@ -1,5 +1,12 @@
 # @etherplay/debrief-server
 
+## 0.6.1
+
+### Patch Changes
+
+- Updated dependencies [d1cda97]
+  - @etherplay/debrief@0.7.0
+
 ## 0.6.0
 
 ### Minor Changes
