@@ -6,7 +6,7 @@ import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {parseArgs} from 'node:util';
 
-const USAGE = `debrief summary [app] [--days N] [--until YYYY-MM-DD|yesterday] [--reports <file>] [--parts counts,errors,feedback,replays,games] [--json]
+const USAGE = `debrief summary [app] [--days N] [--until YYYY-MM-DD|yesterday] [--reports <file>] [--parts counts,errors,feedback,replays,games,refs] [--json]
   every app: new players, how far they get, who comes back, errors, feedback. Default 7 days.
   A player's day is their own, that of errors and feedback is UTC. <file>: JSON, or a module whose default export is the list
 debrief counts|errors|feedback [app] [--days N] [--build B] [--json]
@@ -84,7 +84,7 @@ async function summarize() {
 	const last = until === undefined ? today : until === 'yesterday' ? today - 1 : Date.parse(`${until}T00:00:00Z`) / 86_400_000;
 	if (!Number.isInteger(last) || last > today || (until && until !== 'yesterday' && date(last) !== until)) fail(`not a day that has begun: ${until}`);
 	const tables = parts?.split(',') ?? PARTS;
-	if (!tables.every((one) => [...PARTS, 'replays', 'games'].includes(one)) || days === '0') fail(USAGE);
+	if (!tables.every((one) => [...PARTS, 'replays', 'games', 'refs'].includes(one)) || days === '0') fail(USAGE);
 	let known = [];
 	if (reports !== undefined) known = /\.json$/.test(reports) ? JSON.parse(readFileSync(reports, 'utf8')) : (await import(pathToFileURL(resolve(reports)))).default;
 	// without them, what they hide would be shown
@@ -101,6 +101,8 @@ async function summarize() {
 		if (one.players) line('new players', `${one.players.began}, ${one.players.before} the ${days} days before`);
 		if (one.quiet) line('QUIET', `no new player for two days, usually about ${one.quiet.usualPerDay} a day`);
 		for (const step of one.steps) line(step.label, share(step));
+		for (const {label, players, steps} of (one.refs?.list ?? []).slice(0, 10)) line(`came by: ${label}`, `${players}${steps.length ? `, ${steps.at(-1).label}: ${share(steps.at(-1))}` : ''}`);
+		if (one.refs) line('came by no link, or not known', Math.max(0, one.players.began - one.refs.players));
 		for (const back of one.back) line(`back: ${back.label}`, `${share(back)}, began ${back.from} to ${back.to}`);
 		for (const {what, players} of one.counted.slice(0, 20)) line(what, players);
 		if (one.errors) line('errors', `${one.errors.total}, ${one.errors.fresh} new`);

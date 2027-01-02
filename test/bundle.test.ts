@@ -36,6 +36,7 @@ test('page: imported and not used, nothing is left', async () => {
 test('server: with counts alone, no way to keep errors or feedback is in it', async () => {
 	const text = await bundle(`import {createServer} from './debrief-server/src/index.ts'; import {counts} from './debrief-server/src/counts.ts'; globalThis.s = createServer({apps: [], parts: [counts], getDB: globalThis.d});`);
 	assert.match(text, /debrief_counts/);
+	assert.match(text, /debrief_refs/);
 	assert.doesNotMatch(text, /debrief_errors|debrief_feedback/);
 });
 test('the dashboard has no word that writes, and nothing that takes', async () => {

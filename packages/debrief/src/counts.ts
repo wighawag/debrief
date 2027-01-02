@@ -2,7 +2,7 @@
  * Counts players, and never says who one is. The browser remembers what it has told and
  * tells each thing once: "one more". There is no id, and the server only has sums.
  */
-import {DAY_MS, isCounted, LASTS_DAYS, MOST_AT_ONCE, type App} from './app.ts';
+import {DAY_MS, isCounted, LASTS_DAYS, MOST_AT_ONCE, refOf, type App} from './app.ts';
 import {send, type Sends} from './send.ts';
 
 interface Kept {
@@ -10,6 +10,8 @@ interface Kept {
 	told: string[];
 	/** told by the page, and not yet received */
 	left: string[];
+	/** the link they first came by */
+	ref?: string;
 }
 /** refused, or not to be counted as new: counted too long ago, or here before the counting was */
 type Out = 'no' | 'old';
@@ -19,6 +21,8 @@ export interface CountsOptions extends Sends {
 	storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 	/** in the storage. Default `debrief:<app>` */
 	key?: string;
+	/** of the link that led here: `new URLSearchParams(location.search).get('ref')`. Only the first is kept */
+	ref?: string | null;
 	now?: () => Date;
 	/** count nothing. Default: in a browser that a program drives */
 	off?: boolean;
@@ -45,7 +49,7 @@ export function createCounts(options: CountsOptions) {
 		try {
 			const kept = JSON.parse(text);
 			if (Number.isInteger(kept?.since) && Array.isArray(kept.told))
-				return {since: kept.since, told: kept.told, left: Array.isArray(kept.left) ? kept.left : []};
+				return {since: kept.since, told: kept.told, left: Array.isArray(kept.left) ? kept.left : [], ...(typeof kept.ref === 'string' && {ref: kept.ref})};
 		} catch {
 			// as below
 		}
@@ -81,7 +85,7 @@ export function createCounts(options: CountsOptions) {
 		const what = kept.left.slice(0, MOST_AT_ONCE);
 		let done = false;
 		try {
-			const {ok, status} = await send(options, app.name, 'counted', {since: kept.since, build, what});
+			const {ok, status} = await send(options, app.name, 'counted', {since: kept.since, build, what, ref: config && refOf(kept.ref, config)});
 			// what is refused as wrong would be refused again
 			done = ok || status === 400;
 		} catch {
@@ -100,7 +104,7 @@ export function createCounts(options: CountsOptions) {
 		/** Tells what was not told before by this browser. Begins the counting if nothing was. */
 		tell(...what: string[]): void {
 			if (!available || !config) return;
-			if (read() === undefined && !write({since: today(), told: [], left: []})) return;
+			if (read() === undefined && !write({since: today(), told: [], left: [], ref: refOf(options.ref, config)})) return;
 			const kept = current();
 			if (!kept) return;
 			const fresh = [...new Set(what)].filter((one) => isCounted(one, config) && !kept.told.includes(one));

@@ -106,6 +106,16 @@ replay.add(step, action);
 
 For what totals cannot answer: one person on two devices, a true return rate, and questions thought of later, such as whether those who lost their first game came back.
 
+**Across devices** (the author, 2 January 2027: "tracking across device, counting how many user use multiple devices and which one"). To be answered: how many players use more than one device, which kinds together (phone and computer, two phones), on which they began and on which they go on, and how many of the "new players" of the counts are the same person again.
+
+- **Kinds, and no more:** `phone`, `tablet` or `computer`, told by the page from a closed list. Not the browser's name, the screen or a fingerprint, which say more about a person and answer none of these questions.
+- **Two phones are two:** each browser draws a random number when its player says yes, and the history names the device by it. It is under the player's code, deleted with it, and never sent by who did not agree. A cleared browser is a new device, so the number of devices is the most it can be.
+- **Only who signs in on both is seen as one person.** Who plays as a guest on the phone and signs in on the laptop is not. The dashboard says "of the players who signed in and agreed".
+
+**A sum can answer part of it, without a history.** A game that already keeps a player's save in their account can keep the kinds of their devices in it, and the page tells the counts `devices:phone+computer` once. That gives how many, and which together, with no person on debrief's server. It gives no return rate and no order, and needs a save that is shared between devices. What the save holds is the game's matter, and its note to players has to say so. Counts tell once in each browser: it is told by the device that was added, so that one person is not told twice.
+
+**Not decided:** which of the two comes first. The history is wanted for the other questions too; the sum is small, where a game has such saves.
+
 - **Asked first.** Nothing is recorded before the player says yes. The game is the same for who says no. The words they agreed to have a version, which is kept with their yes.
 - **The same closed list** of events as the counts: `players: {events, values, keptDays}`. No free text.
 - **Who it is, proven.** The page signs its requests with the key of the session account that `@etherplay/connect` gives, and the server checks them with `delegated-identity`, the library that is made for it. A wallet may be asked for one signature the first time. Later requests ask nothing.
@@ -120,7 +130,7 @@ Who agrees is not a fair sample of who plays: a return rate among them is likely
 | Table | Holds |
 |---|---|
 | `debrief_players` | app, code, day and version of the yes |
-| `debrief_history` | app, code, time, build, event |
+| `debrief_history` | app, code, device, its kind, time, build, event |
 | `debrief_contacts` | app, code, address, email if given |
 
 A server that must never identify anybody leaves the part out, and then has no code for it. In a shared server, an app that does not declare `players` is refused.

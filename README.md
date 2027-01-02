@@ -30,7 +30,7 @@ export const app = defineApp({
 });
 ```
 
-Anything that is not listed in `events` is dropped by the page and refused by the server, so no free text can leave through the counts. A part that is left out is refused.
+Anything that is not listed in `events` is dropped by the page and refused by the server, so no free text can leave through the counts, but for the name of a link where an app takes `any` (below). A part that is left out is refused.
 
 ## The page
 
@@ -57,6 +57,21 @@ Errors are reported whether or not the player is counted. To let "Don't count me
 With an empty `api` nothing is sent. A browser that a program drives is not counted. Long hex, mail addresses and the queries of links are taken out of errors before they are sent; other personal text in an error message is not recognised.
 
 Tell players what is counted and let them refuse, before you count. Tell them of error reports too.
+
+### What led them here
+
+Put a name in each link that you post, as `https://my-game.example/?ref=reddit`, and the counts tell how many players came by it and how far they got.
+
+```ts
+// app: {..., counts: {events, values, refs: ['reddit', 'discord']}}, or refs: 'any'
+const counts = createCounts({...to, storage: localStorage, ref: new URLSearchParams(location.search).get('ref')});
+```
+
+- With a list, any other name is counted as `other`. With `any`, 1 to 30 of `a-z0-9_-` is taken as it is, so a new link needs no new build; but strangers can make up names too.
+- It is the **first** link of a new player, remembered by their browser with what it told and sent with it. Who was counted before, and comes again by a link, is not told.
+- Who came by no link cannot be told from who came by one that was lost: an app store, a copied address without its `?ref`. And a player who copies the address from the bar shares your link, unless the page takes `ref` out of it with `history.replaceState` after `createCounts`.
+- It is a sum still, in a table of its own (`schema/refs.sql`), which has to be there before the server takes an app with `refs`. **A link that is given to one person makes it about that person**: give none.
+- Say in your note to players that the link is counted.
 
 ### A game that can be played again
 
@@ -151,6 +166,7 @@ export default [
 		began: 'start', // counted once for each new player
 		steps: [['stage:1', 'Opened stage 1'], ['finish', 'Finished the game']],
 		back: [['week', 'within 7 days', 7]], // known 7 days after
+		refs: {reddit: 'The post on Reddit'}, // names for the links; `{}` shows them as they are
 		hide: ['/secret-[a-z0-9]+'], // taken out of errors and feedback by `summary` and the dashboard, not by `debrief errors`
 	}),
 ];
@@ -165,6 +181,8 @@ Below 20 players there is no percentage. `unknownIn(report, app)` finds what a r
 With `replayPage: (app, env) => 'https://my-game.example/replay/'` feedback that came with a game has a button that opens it in that page, after the `#` of the address, which is sent to no server. It needs the table of `schema/replays.sql`. `summary` says which feedback has one with `--parts counts,errors,feedback,replays`.
 
 Games that were sent by themselves are a tab of the dashboard, by level, for an app whose report has `games: {title, names, opened: 'start:{level}', done: 'done:{level}', ends: {lost: 'Lost'}, steps: 'turns'}`, all of it optional. The table has to be there. `summary` has them with `games` in `--parts`.
+
+What led players here is in the players tab, for an app whose report has `refs`. `summary` has it with `refs` in `--parts`. Both need the table of `schema/refs.sql`.
 
 ## Not here yet
 

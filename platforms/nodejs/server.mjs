@@ -10,7 +10,7 @@ import {feedback} from '@etherplay/debrief-server/feedback';
 
 const {PORT = '2000', DB = 'debrief.db', APPS = './apps.json'} = process.env;
 const file = new DatabaseSync(DB);
-for (const one of ['counts', 'errors', 'feedback'])
+for (const one of ['counts', 'errors', 'feedback', 'refs'])
 	file.exec(readFileSync(fileURLToPath(import.meta.resolve(`@etherplay/debrief-server/schema/${one}.sql`)), 'utf8'));
 
 const statement = (sql, values = []) => ({

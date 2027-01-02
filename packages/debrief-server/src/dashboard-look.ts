@@ -53,8 +53,8 @@ a:focus-visible, summary:focus-visible { outline: 3px solid var(--bar); outline-
 .played li { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-top: 1px solid var(--line); min-height: 52px; }
 .played .soft { white-space: nowrap; }
 .steps { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
-.steps .row { display: flex; justify-content: space-between; gap: 12px; }
-.steps .n { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.row { display: flex; justify-content: space-between; gap: 12px; }
+.n { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .drop { color: var(--bad); font-size: 14px; }
 svg { display: block; width: 100%; height: 120px; }
 .axis { display: flex; justify-content: space-between; }

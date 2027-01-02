@@ -14,12 +14,15 @@ export const report = defineReport({
 /** a database that was filled by hand */
 export function kept(path = ':memory:') {
 	const file = new DatabaseSync(path);
-	for (const one of ['counts', 'errors', 'feedback', 'replays', 'games']) file.exec(readFileSync(new URL(`../packages/debrief-server/schema/${one}.sql`, import.meta.url), 'utf8'));
+	for (const one of ['counts', 'errors', 'feedback', 'replays', 'games', 'refs']) file.exec(readFileSync(new URL(`../packages/debrief-server/schema/${one}.sql`, import.meta.url), 'utf8'));
 	return {
 		all: (sql: string) => file.prepare(sql).all() as any[],
 		/** `ago`: days before today */
 		count: (ago: number, what: string, players: number, app = 'game', build = 'main') =>
 			file.prepare('INSERT INTO debrief_counts VALUES (?, ?, ?, ?, ?)').run(app, TODAY - ago, build, what, players),
+		/** of players who came by a link: among those of `count`, and not added to them */
+		came: (ago: number, ref: string, what: string, players: number, app = 'game') =>
+			file.prepare('INSERT INTO debrief_refs VALUES (?, ?, ?, ?, ?)').run(app, TODAY - ago, ref, what, players),
 		error: (first: number, last: number, message = 'x', app = 'game') =>
 			file.prepare('INSERT INTO debrief_errors VALUES (?, ?, ?, ?, ?, ?, 2, ?, ?)').run(`${Math.random()}`, app, 'main', message, 'at secret-abc/x.js', '', TODAY - first, TODAY - last),
 		wrote: (ago: number, said: string, app = 'game') =>

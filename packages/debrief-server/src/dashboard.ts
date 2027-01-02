@@ -11,7 +11,7 @@ export interface DashboardOptions<Env> {
 	/** who may look. Only `true` lets in: `allowAccess` for Cloudflare Access */
 	allow: (request: Request, env: Env) => boolean | Promise<boolean>;
 	reports?: Report[];
-	/** the tables that are there. Default: `PARTS`, and `games` where a report tells of them */
+	/** the tables that are there. Default: `PARTS`, and `games` and `refs` where a report tells of them */
 	parts?: PartName[];
 	/**
 	 * the page of an app that plays a replay, which it gets after the `#` of its address.
@@ -84,7 +84,7 @@ function chart(days: number[]): Html {
 }
 const NOT_READ = html`<section><p class="empty">This is not kept here.</p></section>`;
 const shows: Record<Tab, (app: AppSummary, days: number, plays: boolean, report?: Report) => Html> = {
-	players({players, steps, back, counted}, days) {
+	players({players, steps, back, counted, refs}, days) {
 		const losses = steps.map((step, i) => (i ? steps[i - 1].players - step.players : 0));
 		const most = Math.max(0, ...losses);
 		const worst = players && !players.tooFewToCompare && most > 0 ? losses.indexOf(most) : -1;
@@ -100,6 +100,14 @@ const shows: Record<Tab, (app: AppSummary, days: number, plays: boolean, report?
 					i === worst && html`<div class="drop">The biggest loss: ${plural(losses[i], 'player')} stopped before this</div>`
 				}</li>`,
 			)}</ul></section>`
+		}${
+			refs &&
+			players &&
+			html`<section><h2>What led them here</h2>${refs.list.map(
+				(one) => html`<details class="level"><summary><div class="row"><b>${one.label}</b><span class="n">${one.players}</span></div>${
+					one.steps.length > 0 && html`<div class="soft">${one.steps.at(-1)!.label}: ${ofText(one.steps.at(-1)!)}</div>`
+				}</summary><dl class="facts">${one.steps.map((step) => html`<div><dt>${step.label}</dt><dd>${shareText(step)}</dd></div>`)}</dl></details>`,
+			)}${more(refs.total, refs.list.length)}<p class="soft note">${refs.players ? 'The first link each new player came by. ' : ''}By no link, or not known: ${Math.max(0, players.began - refs.players)}.</p></section>`
 		}${
 			back.length > 0 &&
 			html`<section><h2>Who came back</h2><dl class="facts">${back.map((one) => html`<div><dt>${one.label}<div class="soft">began ${one.from} to ${one.to}</div></dt><dd>${ofText(one)}</dd></div>`)}</dl><p class="soft note">The latest players for whom it can be known. A phone and a laptop are two players.</p></section>`
@@ -150,7 +158,7 @@ const opens = (app: string, tab: Tab, href: string) =>
 const page = (title: string, body: Html) =>
 	html`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>${title}</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/style.css"><script src="/script.js" defer></script></head><body><main>${body}</main></body></html>`.text;
 
-export function createDashboard<Env = unknown>({getDB, allow, reports, parts = reports?.some((one) => one.games) ? [...PARTS, 'games'] : PARTS, replayPage, now = Date.now}: DashboardOptions<Env>) {
+export function createDashboard<Env = unknown>({getDB, allow, reports, parts = [...PARTS, ...(['games', 'refs'] as const).filter((part) => reports?.some((one) => one[part]))], replayPage, now = Date.now}: DashboardOptions<Env>) {
 	return {
 		async fetch(request: Request, env: Env): Promise<Response> {
 			const say = (status: number, text: string, type = 'text/plain') =>
