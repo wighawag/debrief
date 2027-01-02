@@ -1,6 +1,6 @@
 {
   "name": "@etherplay/debrief",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Anonymous counts, error reports and feedback from web games and apps. Import only what you use.",
   "license": "MIT",
   "repository": {
